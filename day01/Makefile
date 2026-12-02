@@ -13,7 +13,7 @@ CFLAGS = \
 LDFLAGS += -g
 LDFLAGS += -static-libasan
 
-TARGET_EXEC = day1
+TARGET_EXEC = day01
 BUILD_DIR = ./build
 SRCS = main.c
 OBJS = build/main.c.o
