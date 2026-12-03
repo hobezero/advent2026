@@ -4,10 +4,20 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#ifndef AOC_ENABLE_DEBUG_LOGS
+#	define AOC_ENABLE_DEBUG_LOGS 0
+#endif
+
 // The Algorithm
 // -------------
 
 #define INST_COUNT 6
+
+#if AOC_ENABLE_DEBUG_LOGS
+
+static const char sequence[INST_COUNT] = {'r', 'o', 'y', 'g', 'b', 'v'};
+
+#endif
 
 // Waypoint sequence: "roygbv..."
 static size_t lookup[INST_COUNT][INST_COUNT] = {
@@ -20,7 +30,7 @@ static size_t lookup[INST_COUNT][INST_COUNT] = {
 };
 
 static
-int map_instruction(char instr) {
+int inst_to_idx(char instr) {
 	switch (instr) {
 		case 'r': return 0;
 		case 'o': return 1;
@@ -32,17 +42,28 @@ int map_instruction(char instr) {
 	}
 }
 
+#if AOC_ENABLE_DEBUG_LOGS
+
+static
+char idx_to_inst(int idx) {
+	if (idx < 0 || idx >= INST_COUNT)
+		return '\0';
+	return sequence[idx];
+}
+
+#endif
+
 // Part 1
 // ^^^^^^
 
 typedef struct {
-	size_t distance;
 	int pos; // In the range [0, 5]
+	size_t distance;
 } Robot;
 
 static
-Robot robot_new(void) {
-	return (Robot){.distance = 0, .pos = 0};
+Robot robot_new(int starting_pos) {
+	return (Robot){.pos = starting_pos, .distance = 0};
 }
 
 static
@@ -67,12 +88,41 @@ size_t optimize_program(const ProgramBag* prog, int starting_pos) {
 	assert(prog);
 
 	ProgramBag bag = *prog;
-	size_t prog_size = 0;
+	size_t remaining_size = 0;
 	for (size_t i = 0; i < INST_COUNT; ++i) {
-		prog_size += bag.count[i];
+		remaining_size += bag.count[i];
 	}
 
-	return prog_size;
+	Robot robot = robot_new(starting_pos);
+
+	// TODO: Optimize algo
+	while (remaining_size > 0) {
+		size_t best_jump = 0;
+		int best_inst = -1;
+		for (int i = 0; i < INST_COUNT; ++i) {
+			if (bag.count[i] == 0)
+				continue;
+			size_t jump = lookup[robot.pos][i];
+			if (best_inst == -1 || jump > best_jump) {
+				best_inst = i;
+				best_jump = jump;
+			}
+		}
+		assert(best_inst != -1);
+		--bag.count[best_inst];
+		--remaining_size;
+		robot.distance += best_jump;
+		robot.pos = best_inst;
+#if AOC_ENABLE_DEBUG_LOGS
+		fputc(idx_to_inst(best_inst), stdout);
+#endif
+	}
+
+#if AOC_ENABLE_DEBUG_LOGS
+	fputc('\n', stdout);
+#endif
+
+	return robot.distance;
 }
 
 // CLI
@@ -99,15 +149,18 @@ int main(int argc, char* argv[]) {
 	}
 
 	bool ok = true;
-	Robot robot = robot_new();
+	Robot robot = robot_new(0);
 	ProgramBag prog = {0};
 
 	int c;
 	while ((c = fgetc(input_file)) != EOF) {
 		if (isspace(c))
 			continue;
+#if AOC_ENABLE_DEBUG_LOGS
+		fputc(c, stdout);
+#endif
 
-		const int idx = map_instruction((char)c);;
+		const int idx = inst_to_idx((char)c);;
 		if (idx == -1) {
 			fprintf(stderr, "ERROR: Unknown waypoint '%c'\n", idx);
 			ok = false;
@@ -121,6 +174,9 @@ int main(int argc, char* argv[]) {
 
 		++prog.count[idx];
 	}
+#if AOC_ENABLE_DEBUG_LOGS
+	fputc('\n', stdout);
+#endif
 	if (ferror(input_file)) {
 		fprintf(stderr, "ERROR: Failed to read input file\n");
 		ok = false;

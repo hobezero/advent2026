@@ -9,8 +9,8 @@
 #define AOC_VECTOR_IMPL
 #include "aoc/vector.h"
 
-#ifndef ENABLE_DEBUG_LOGS
-#	define ENABLE_DEBUG_LOGS 0
+#ifndef AOC_ENABLE_DEBUG_LOGS
+#	define AOC_ENABLE_DEBUG_LOGS 0
 #endif
 
 // Vector
@@ -159,7 +159,7 @@ int main(int argc, char* argv[]) {
 	}
 	printf("Bottom product: %zu\n", solution.bottom_product);
 
-#if ENABLE_DEBUG_LOGS
+#if AOC_ENABLE_DEBUG_LOGS
 	printf("Read %zu ids\n", VectorInt_size(&ids));
 	if (VectorInt_size(&ids) > 0) {
 		printf("First: %d, last: %d\n", *VectorInt_at(&ids, 0),
