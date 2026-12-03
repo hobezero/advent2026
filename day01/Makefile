@@ -5,6 +5,7 @@ SANITIZE_LINK_FLAGS = -fsanitize=address,undefined,leak
 
 CFLAGS = \
 	-std=c17 -O$(OPT_LEVEL) \
+	-I ../include
 	-DENABLE_DEBUG_LOGS=$(ENABLE_DEBUG_LOGS) \
 	$(SANITIZE_FLAGS) \
 	-g -fno-omit-frame-pointer \

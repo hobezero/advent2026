@@ -1,0 +1,128 @@
+#ifndef AOC_VECTOR_H
+#define AOC_VECTOR_H
+
+#ifndef AOC_VECTOR_IMPL
+#	define AOC_VECTOR_IMPL 0
+#endif
+
+typedef struct {
+	void* data;
+	size_t size;
+	size_t capacity;
+} InternalVector;
+
+inline
+bool internal_vector_ensure_cap(InternalVector* self, size_t elem_size, size_t requested_cap) {
+	assert(self);
+	assert(self->capacity >= self->size);
+
+	if (requested_cap <= self->capacity) {
+		return true;
+	}
+
+	const size_t natural_cap = self->capacity == 0 ? 4 : self->capacity / 2 * 3;
+	const size_t new_cap = natural_cap > requested_cap ? natural_cap : requested_cap;
+	
+	void* const new_data = malloc(elem_size * new_cap);
+	if (!new_data) {
+		fprintf(stderr, "Vector: failed to grow storage from %zu to %zu elements\n",
+			self->capacity, new_cap);
+		return false;
+	}
+	if (self->size > 0) {
+		memcpy(new_data, self->data, elem_size * self->size);
+	}
+
+#if ENABLE_DEBUG_LOGS
+	printf("Vector: growing from %zu to %zu elements, current size = %zu\n", self->capacity,
+		new_cap, self->size);
+#endif
+	free(self->data);
+	self->data = new_data;
+	self->capacity = new_cap;
+	return true;
+}
+
+#ifdef AOC_VECTOR_IMPL
+extern inline
+bool internal_vector_ensure_cap(InternalVector* self, size_t elem_size, size_t requested_cap);
+#endif
+
+#define DECLARE_VECTOR_TYPE(name, elem_type) \
+	typedef struct { \
+		InternalVector impl; \
+	} name; \
+	\
+	inline \
+	name name##_new(void) { \
+		return (name){.impl = (InternalVector){.data = NULL, .size = 0, .capacity = 0}}; \
+	} \
+	\
+	inline \
+	void name##_free(name* self) { \
+		assert(self); \
+	\
+		free(self->impl.data); \
+		self->impl.data = NULL; \
+		self->impl.size = 0; \
+		self->impl.capacity = 0; \
+	} \
+	\
+	inline \
+	size_t name##_size(const name* self) { \
+		return self->impl.size; \
+	} \
+	\
+	inline \
+	size_t name##_capacity(const name* self) { \
+		return self->impl.capacity; \
+	} \
+	\
+	inline \
+	const elem_type* name##_at_c(const name* self, size_t idx) { \
+		assert(self); \
+		assert(idx < self->impl.size); \
+		elem_type* elems = (elem_type*)self->impl.data; \
+		return &elems[idx]; \
+	} \
+	\
+	inline \
+	elem_type* name##_at(name* self, size_t idx) { \
+		assert(self); \
+		assert(idx < self->impl.size); \
+		elem_type* elems = (elem_type*)self->impl.data; \
+		return &elems[idx]; \
+	} \
+	\
+	inline \
+	bool name##_push(name* self, elem_type value) { \
+		if (!internal_vector_ensure_cap(&self->impl, sizeof(elem_type), self->impl.size + 1)) \
+			return false; \
+		elem_type* elems = (elem_type*)self->impl.data; \
+		elems[self->impl.size++] = value; \
+		return true; \
+	}
+
+#define DEFINE_VECTOR_TYPE(name, elem_type) \
+	extern inline \
+	name name##_new(void); \
+	\
+	extern inline \
+	void name##_free(name* self); \
+	\
+	extern inline \
+	size_t name##_size(const name* self); \
+	\
+	extern inline \
+	size_t name##_capacity(const name* self); \
+	\
+	extern inline \
+	const elem_type* name##_at_c(const name* self, size_t idx) ;\
+	\
+	extern inline \
+	elem_type* name##_at(name* self, size_t idx); \
+	\
+	extern inline \
+	bool name##_push(name* self, elem_type value);
+
+#endif
