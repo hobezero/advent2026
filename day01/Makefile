@@ -1,3 +1,5 @@
+PROBLEM = day01
+
 OPT_LEVEL = 0
 ENABLE_DEBUG_LOGS = 0
 SANITIZE_FLAGS = -fsanitize=address,undefined,leak
@@ -9,11 +11,12 @@ CFLAGS = \
 	-DENABLE_DEBUG_LOGS=$(ENABLE_DEBUG_LOGS) \
 	$(SANITIZE_FLAGS) \
 	-g -fno-omit-frame-pointer \
-	-Wall -Wextra -Wpedantic
+	-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wnull-dereference -Wundef -Wshadow \
+	-Werror=format -Werror=return-type -Werror=switch -Werror=strict-prototypes
 
 LDFLAGS += -g
 
-TARGET_EXEC = day01
+TARGET_EXEC = $(PROBLEM)
 BUILD_DIR = ./build
 SRCS = main.c
 OBJS = build/main.c.o

@@ -11,7 +11,8 @@ CFLAGS = \
 	-DENABLE_DEBUG_LOGS=$(ENABLE_DEBUG_LOGS) \
 	$(SANITIZE_FLAGS) \
 	-g -fno-omit-frame-pointer \
-	-Wall -Wextra -Wpedantic
+	-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wnull-dereference -Wundef -Wshadow \
+	-Werror=format -Werror=return-type -Werror=switch -Werror=strict-prototypes
 
 LDFLAGS += -g
 
