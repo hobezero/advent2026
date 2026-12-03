@@ -123,7 +123,7 @@ Solution solve(const VectorInt* ids) {
 // ---
 
 void print_help(FILE* out) {
-	fputs("Usage: day1 <input_file>\n", out);
+	fputs("Usage: day01 <input_file>\n", out);
 }
 
 int main(int argc, char* argv[]) {
@@ -153,15 +153,16 @@ int main(int argc, char* argv[]) {
 	}
 	printf("Top product: %zu\n", solution.top_product);
 	for (size_t i = 0; i < sizeof(solution.bottom) / sizeof(solution.bottom[0]); ++i) {
-		printf("Bottom #%zu: %d (%zu)\n", i + 1, solution.bottom[i].id, solution.bottom[i].frequency);
+		printf("Bottom #%zu: %d (%zu)\n", i + 1, solution.bottom[i].id,
+			solution.bottom[i].frequency);
 	}
 	printf("Bottom product: %zu\n", solution.bottom_product);
 
 #if ENABLE_DEBUG_LOGS
 	printf("Read %zu ids\n", VectorInt_size(&ids));
 	if (VectorInt_size(&ids) > 0) {
-		printf("First: %d, last: %d\n",
-			*VectorInt_at(&ids, 0), *VectorInt_at(&ids, VectorInt_size(&ids) - 1));
+		printf("First: %d, last: %d\n", *VectorInt_at(&ids, 0),
+			*VectorInt_at(&ids, VectorInt_size(&ids) - 1));
 	}
 #endif
 
