@@ -129,7 +129,7 @@ void print_help(FILE* out) {
 int main(int argc, char* argv[]) {
 	if (argc != 2) {
 		print_help(stderr);
-		return 2;
+		return EXIT_FAILURE;
 	}
 
 	const char* input_path = argv[1];
@@ -137,8 +137,8 @@ int main(int argc, char* argv[]) {
 
 	FILE* input_file = fopen(input_path, "r");
 	if (!input_file) {
-		fprintf(stderr, "Failed to open input file '%s'\n", input_path);
-		return 2;
+		fprintf(stderr, "ERROR: Failed to open input file '%s'\n", input_path);
+		return EXIT_FAILURE;
 	}
 
 	int num = 0;;
@@ -146,6 +146,7 @@ int main(int argc, char* argv[]) {
 	while (fscanf(input_file, "%d", &num) == 1) {
 		VectorInt_push(&ids, num);
 	}
+	// TODO: Check and report I/O errors
 
 	Solution solution = solve(&ids);
 	for (size_t i = 0; i < sizeof(solution.top) / sizeof(solution.top[0]); ++i) {
