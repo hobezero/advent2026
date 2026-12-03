@@ -63,6 +63,9 @@ bool internal_vector_ensure_cap(InternalVector* self, size_t elem_size, size_t r
 		assert(self); \
 	\
 		free(self->impl.data); \
+		self->impl.data = NULL; \
+		self->impl.size = 0; \
+		self->impl.capacity = 0; \
 	} \
 	\
 	size_t name##_size(const name* self) { \
@@ -98,15 +101,75 @@ bool internal_vector_ensure_cap(InternalVector* self, size_t elem_size, size_t r
 // The Algorithm
 // -------------
 
+typedef struct {
+	int id;
+	size_t frequency;
+} Frequency;
+
 DECLARE_VECTOR_TYPE(VectorInt, int)
+DECLARE_VECTOR_TYPE(VectorFreq, Frequency)
 
 typedef struct {
-	int top_ids[3];
+	Frequency top[3];
+	size_t product;
 } Solution;
 
-// Solution solve(const VectorInt* numbers) {
-// 	return 
-// }
+Solution solve(const VectorInt* ids) {
+	VectorFreq freqs = VectorFreq_new();
+
+	for (size_t i = 0; i < VectorInt_size(ids); ++i) {
+		int curr_id = *VectorInt_at_c(ids, i);
+		// Very naive algo, O(n^2)
+		bool found = false;
+		for (size_t fi = 0; fi < VectorFreq_size(&freqs); ++fi) {
+			if (VectorFreq_at_c(&freqs, fi)->id == curr_id) {
+				++(VectorFreq_at(&freqs, fi)->frequency);
+				found = true;
+				break;
+			}
+		}
+		if (!found) {
+			VectorFreq_push(&freqs, (Frequency){.id = curr_id, .frequency = 0});
+		}
+	}
+
+	assert(VectorFreq_size(&freqs) <= VectorInt_size(ids));
+
+	Solution solution = {0};
+	for (size_t i = 0; i < VectorFreq_size(&freqs); ++i) {
+		int id = VectorFreq_at_c(&freqs, i)->id;
+		size_t freq = VectorFreq_at_c(&freqs, i)->frequency;
+		if (freq == 0) {
+			continue;
+		}
+
+		// Insertion sort, but with only three elements
+		if (freq > solution.top[2].frequency) {
+			if (freq > solution.top[1].frequency) {
+				if (freq > solution.top[0].frequency) {
+					solution.top[2] = solution.top[1];
+					solution.top[1] = solution.top[0];
+					solution.top[0] = (Frequency){.id = id, .frequency = freq};
+				}
+				else {
+					solution.top[2] = solution.top[1];
+					solution.top[1] = (Frequency){.id = id, .frequency = freq};
+				}
+			}
+			else {
+				solution.top[2] = (Frequency){.id = id, .frequency = freq};
+			}
+		}
+	}
+	
+	solution.product
+		= solution.top[0].id
+		* solution.top[1].id
+		* solution.top[2].id;
+
+	VectorFreq_free(&freqs);
+	return solution;
+}
 
 // CLI
 // ---
@@ -127,20 +190,30 @@ int main(int argc, char* argv[]) {
 	FILE* input_file = fopen(input_path, "r");
 	if (!input_file) {
 		fprintf(stderr, "Failed to open input file '%s'\n", input_path);
+		return 2;
 	}
 
 	int num = 0;;
-	VectorInt nums = VectorInt_new();
+	VectorInt ids = VectorInt_new();
 	while (fscanf(input_file, "%d", &num) == 1) {
-		VectorInt_push(&nums, num);
-	}
-	printf("Read %zu numbers\n", VectorInt_size(&nums));
-	if (VectorInt_size(&nums) > 0) {
-		printf("First: %d, last: %d\n",
-			*VectorInt_at(&nums, 0), *VectorInt_at(&nums, VectorInt_size(&nums) - 1));
+		VectorInt_push(&ids, num);
 	}
 
-	VectorInt_free(&nums);
+	Solution solution = solve(&ids);
+	for (size_t i = 0; i < sizeof(solution.top) / sizeof(solution.top[0]); ++i) {
+		printf("Top #%zu: %d (%zu)\n", i + 1, solution.top[i].id, solution.top[i].frequency);
+	}
+	printf("Product: %zu\n", solution.product);
+
+#if ENABLE_DEBUG_LOGS
+	printf("Read %zu ids\n", VectorInt_size(&ids));
+	if (VectorInt_size(&ids) > 0) {
+		printf("First: %d, last: %d\n",
+			*VectorInt_at(&ids, 0), *VectorInt_at(&ids, VectorInt_size(&ids) - 1));
+	}
+#endif
+
+	VectorInt_free(&ids);
 	fclose(input_file);
 }
 
