@@ -33,7 +33,7 @@ bool internal_vector_ensure_cap(InternalVector* self, size_t elem_size, size_t r
 		memcpy(new_data, self->data, elem_size * self->size);
 	}
 
-#if ENABLE_DEBUG_LOGS
+#if AOC_ENABLE_DEBUG_LOGS
 	printf("Vector: growing from %zu to %zu elements, current size = %zu\n", self->capacity,
 		new_cap, self->size);
 #endif
