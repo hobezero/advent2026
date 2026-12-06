@@ -1,6 +1,11 @@
 #ifndef AOC_VECTOR_H
 #define AOC_VECTOR_H
 
+#include <assert.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
+
 #ifndef AOC_VECTOR_IMPL
 #	define AOC_VECTOR_IMPL 0
 #endif
@@ -69,6 +74,15 @@ bool internal_vector_ensure_cap(InternalVector* self, size_t elem_size, size_t r
 	} \
 	\
 	inline \
+	const elem_type* name##_cdata(const name* self) { \
+		return self->impl.data; \
+	} \
+	inline \
+	elem_type* name##_data(name* self) { \
+		return self->impl.data; \
+	} \
+	\
+	inline \
 	size_t name##_size(const name* self) { \
 		return self->impl.size; \
 	} \
@@ -111,6 +125,12 @@ bool internal_vector_ensure_cap(InternalVector* self, size_t elem_size, size_t r
 	void name##_free(name* self); \
 	\
 	extern inline \
+	const elem_type* name##_cdata(const name* self); \
+	\
+	extern inline \
+	elem_type* name##_data(name* self); \
+	\
+	extern inline \
 	size_t name##_size(const name* self); \
 	\
 	extern inline \
@@ -124,5 +144,9 @@ bool internal_vector_ensure_cap(InternalVector* self, size_t elem_size, size_t r
 	\
 	extern inline \
 	bool name##_push(name* self, elem_type value);
+
+#define DECLARE_DEFINE_VECTOR_TYPE(name, elem_type) \
+	DECLARE_VECTOR_TYPE(name, elem_type) \
+	DEFINE_VECTOR_TYPE(name, elem_type)
 
 #endif
