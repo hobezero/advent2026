@@ -61,7 +61,7 @@ void forest_print(const Forest* forest, FILE* out) {
 // -------------
 
 static
-int count_squares_from_pos(const Forest* forest, size_t row, size_t col, FILE* log) {
+int count_aligned_squares_from(const Forest* forest, size_t row, size_t col, FILE* log) {
 	if (forest_at(forest, row, col) != SYM_TREE)
 		return 0;
 
@@ -101,13 +101,67 @@ int count_squares_from_pos(const Forest* forest, size_t row, size_t col, FILE* l
 }
 
 static
-int solve(const Forest* forest, FILE* log) {
-	assert(forest);
-	int count = 0;
+int count_free_squares_from(const Forest* forest, size_t row, size_t col, FILE* log) {
+	if (forest_at(forest, row, col) != SYM_TREE)
+		return 0;
 
+	if (log)
+		fprintf(log, "Tree at (%zu, %zu)\n", row, col);
+
+	int count = 0;
+	for (size_t size = 1; col + size < forest->dim; ++size) {
+		// Check top right first
+		if (forest_at(forest, row, col + size) != SYM_TREE)
+			continue;
+
+		if (log)
+			fprintf(log, "Top right at (%zu, %zu), candidate size %zu...\n", row, col + size, size);
+
+		// Check two bottom corners
+		if (row + size >= forest->dim || col + size >= forest->dim)
+			continue;
+
+		if (log) {
+			fprintf(log, "Checking (%zu, %zu) and (%zu, %zu)...\n", row + size, col, row + size,
+				col + size);
+		}
+
+		const char bottom_left = forest_at(forest, row + size, col);
+		const char bottom_right = forest_at(forest, row + size, col + size);
+		if (bottom_left == SYM_TREE && bottom_right == SYM_TREE) {
+			++count;
+			if (log)
+				fprintf(log, "Found square at (%zu, %zu), size %zu\n", row, col, size);
+		}
+	}
+	if (log)
+		fputc('\n', log);
+	
+	return count;
+}
+
+static
+int count_aligned_squares(const Forest* forest, FILE* log) {
+	assert(forest);
+
+	int count = 0;
 	for (size_t row = 0; row < forest->dim; ++row) {
 		for (size_t col = 0; col < forest->dim; ++col) {
-			count += count_squares_from_pos(forest, row, col, log);
+			count += count_aligned_squares_from(forest, row, col, log);
+		}
+	}
+
+	return count;
+}
+
+static
+int count_free_squares(const Forest* forest, FILE* log) {
+	assert(forest);
+
+	int count = 0;
+	for (size_t row = 0; row < forest->dim; ++row) {
+		for (size_t col = 0; col < forest->dim; ++col) {
+			count += count_free_squares_from(forest, row, col, log);
 		}
 	}
 
@@ -179,7 +233,8 @@ int main(int argc, char* argv[]) {
 	forest_print(&forest, stdout);
 #endif
 	FILE* log = AOC_ENABLE_DEBUG_LOGS ? stdout : NULL;
-	printf("Squares: %d\n", solve(&forest, log));
+	printf("Grid-aligned squares: %d\n", count_aligned_squares(&forest, log));
+	printf("Free squares: %d\n", count_free_squares(&forest, log));
 
 cleanup:
 	fclose(input_file);
