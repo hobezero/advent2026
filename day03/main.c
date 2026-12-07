@@ -1,6 +1,7 @@
 #include <assert.h>
 #include <ctype.h>
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -37,6 +38,13 @@ char forest_at(const Forest* forest, size_t row, size_t col) {
 	assert(row < forest->dim);
 	assert(col < forest->dim);
 	return *VectorChar_at_c(&forest->grid, row * forest->dim + col);
+}
+
+static
+bool forest_in_bounds(const Forest* forest, ptrdiff_t row, ptrdiff_t col) {
+	assert(forest);
+	return row >= 0 && row < (ptrdiff_t)forest->dim
+		&& col >= 0 && col < (ptrdiff_t)forest->dim;
 }
 
 #if AOC_ENABLE_DEBUG_LOGS
@@ -109,29 +117,46 @@ int count_free_squares_from(const Forest* forest, size_t row, size_t col, FILE* 
 		fprintf(log, "Tree at (%zu, %zu)\n", row, col);
 
 	int count = 0;
-	for (size_t size = 1; col + size < forest->dim; ++size) {
-		// Check top right first
-		if (forest_at(forest, row, col + size) != SYM_TREE)
+	
+	for (size_t idx = row * forest->dim + col + 1; idx < VectorChar_size(&forest->grid); ++idx) {
+		if (*VectorChar_at_c(&forest->grid, idx) != SYM_TREE)
 			continue;
-
-		if (log)
-			fprintf(log, "Top right at (%zu, %zu), candidate size %zu...\n", row, col + size, size);
-
-		// Check two bottom corners
-		if (row + size >= forest->dim || col + size >= forest->dim)
-			continue;
-
+		
+		const ptrdiff_t t2_row = (ptrdiff_t)(idx / forest->dim); // == row + offset_y
+		const ptrdiff_t t2_col = (ptrdiff_t)(idx % forest->dim); // == col + offset_x
+		const ptrdiff_t offset_y = t2_row - (ptrdiff_t)row; // 1
+		const ptrdiff_t offset_x = t2_col - (ptrdiff_t)col; // 3
 		if (log) {
-			fprintf(log, "Checking (%zu, %zu) and (%zu, %zu)...\n", row + size, col, row + size,
-				col + size);
+			fprintf(log, "Tree #2 at (%zu, %zu), candidate offsets %td, %td...\n", t2_row, t2_col,
+				offset_y, offset_x);
 		}
 
-		const char bottom_left = forest_at(forest, row + size, col);
-		const char bottom_right = forest_at(forest, row + size, col + size);
-		if (bottom_left == SYM_TREE && bottom_right == SYM_TREE) {
+		// Check other two corners
+		const ptrdiff_t t3_row = (ptrdiff_t)row + offset_x;
+		const ptrdiff_t t3_col = (ptrdiff_t)col - offset_y;
+
+		const ptrdiff_t t4_row = t2_row + offset_x;
+		const ptrdiff_t t4_col = t2_col - offset_y;
+
+		if (log) {
+			fprintf(log, "Checking (%td, %td) and (%td, %td)...\n", t3_row, t3_col, t4_row,
+				t4_col);
+		}
+
+		if (!forest_in_bounds(forest, t3_row, t3_col) || !forest_in_bounds(forest, t4_row, t4_col))
+			continue;
+
+		const char t3 = forest_at(forest, (size_t)t3_row, (size_t)t3_col);
+		const char t4 = forest_at(forest, (size_t)t4_row, (size_t)t4_col);
+		if (log) {
+			fprintf(log, "In bounds! t3 = '%c', t4 = '%c'\n", t3, t4);
+		}
+		if (t3 == SYM_TREE && t4 == SYM_TREE) {
 			++count;
-			if (log)
-				fprintf(log, "Found square at (%zu, %zu), size %zu\n", row, col, size);
+			if (log) {
+				fprintf(log, "Found square at (%zu, %zu), offsets %td, %td\n", row, col, offset_y,
+					offset_x);
+			}
 		}
 	}
 	if (log)
@@ -233,7 +258,7 @@ int main(int argc, char* argv[]) {
 	forest_print(&forest, stdout);
 #endif
 	FILE* log = AOC_ENABLE_DEBUG_LOGS ? stdout : NULL;
-	printf("Grid-aligned squares: %d\n", count_aligned_squares(&forest, log));
+	//printf("Grid-aligned squares: %d\n", count_aligned_squares(&forest, log));
 	printf("Free squares: %d\n", count_free_squares(&forest, log));
 
 cleanup:

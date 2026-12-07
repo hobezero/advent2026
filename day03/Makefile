@@ -1,9 +1,9 @@
 PROBLEM = day03
 
 OPT_LEVEL = 0
-ENABLE_DEBUG_LOGS = 0
-SANITIZE_FLAGS = -fsanitize=address,undefined,leak
-SANITIZE_LINK_FLAGS = -fsanitize=address,undefined,leak
+ENABLE_DEBUG_LOGS = 1
+SANITIZE_FLAGS = # -fsanitize=address,undefined,leak
+SANITIZE_LINK_FLAGS = # -fsanitize=address,undefined,leak
 
 CFLAGS = \
 	-std=c17 -O$(OPT_LEVEL) \
