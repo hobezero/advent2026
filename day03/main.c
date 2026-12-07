@@ -34,8 +34,12 @@ void forest_destroy(Forest* forest) {
 static
 char forest_at(const Forest* forest, size_t row, size_t col) {
 	assert(forest);
+	assert(row < forest->dim);
+	assert(col < forest->dim);
 	return *VectorChar_at_c(&forest->grid, row * forest->dim + col);
 }
+
+#if AOC_ENABLE_DEBUG_LOGS
 
 static
 void forest_print(const Forest* forest, FILE* out) {
@@ -48,8 +52,67 @@ void forest_print(const Forest* forest, FILE* out) {
 	fputc('\n', out);
 }
 
+#endif
+
+#define SYM_TREE '#'
+#define SYM_GROUND '.'
+
 // The Algorithm
 // -------------
+
+static
+int count_squares_from_pos(const Forest* forest, size_t row, size_t col, FILE* log) {
+	if (forest_at(forest, row, col) != SYM_TREE)
+		return 0;
+
+	if (log)
+		fprintf(log, "Tree at (%zu, %zu)\n", row, col);
+
+	int count = 0;
+	for (size_t size = 1; col + size < forest->dim; ++size) {
+		// Check top right first
+		if (forest_at(forest, row, col + size) != SYM_TREE)
+			continue;
+
+		if (log)
+			fprintf(log, "Top right at (%zu, %zu), candidate size %zu...\n", row, col + size, size);
+
+		// Check two bottom corners
+		if (row + size >= forest->dim || col + size >= forest->dim)
+			continue;
+
+		if (log) {
+			fprintf(log, "Checking (%zu, %zu) and (%zu, %zu)...\n", row + size, col, row + size,
+				col + size);
+		}
+
+		const char bottom_left = forest_at(forest, row + size, col);
+		const char bottom_right = forest_at(forest, row + size, col + size);
+		if (bottom_left == SYM_TREE && bottom_right == SYM_TREE) {
+			++count;
+			if (log)
+				fprintf(log, "Found square at (%zu, %zu), size %zu\n", row, col, size);
+		}
+	}
+	if (log)
+		fputc('\n', log);
+	
+	return count;
+}
+
+static
+int solve(const Forest* forest, FILE* log) {
+	assert(forest);
+	int count = 0;
+
+	for (size_t row = 0; row < forest->dim; ++row) {
+		for (size_t col = 0; col < forest->dim; ++col) {
+			count += count_squares_from_pos(forest, row, col, log);
+		}
+	}
+
+	return count;
+}
 
 // CLI
 // ---
@@ -83,8 +146,8 @@ int main(int argc, char* argv[]) {
 	int c;
 	while ((c = fgetc(input_file)) != EOF) {
 		switch (c) {
-			case '#':
-			case '.': {
+			case SYM_TREE:
+			case SYM_GROUND: {
 				++col;
 				VectorChar_push(&forest.grid, (char)c);
 				break;
@@ -111,7 +174,12 @@ int main(int argc, char* argv[]) {
 		}
 	}
 
+#if AOC_ENABLE_DEBUG_LOGS
+	printf("Input forest:\n");
 	forest_print(&forest, stdout);
+#endif
+	FILE* log = AOC_ENABLE_DEBUG_LOGS ? stdout : NULL;
+	printf("Squares: %d\n", solve(&forest, log));
 
 cleanup:
 	fclose(input_file);
