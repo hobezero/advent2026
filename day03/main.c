@@ -22,6 +22,11 @@ typedef struct {
 	size_t dim;
 } Forest;
 
+typedef struct {
+	ptrdiff_t row;
+	ptrdiff_t col;
+} Pos;
+
 static
 Forest forest_new(void) {
 	return (Forest){.grid = VectorChar_new(), .dim = 0};
@@ -33,6 +38,29 @@ void forest_destroy(Forest* forest) {
 }
 
 static
+bool forest_in_bounds(const Forest* forest, Pos pos) {
+	assert(forest);
+	return pos.row >= 0 && pos.row < (ptrdiff_t)forest->dim
+		&& pos.col >= 0 && pos.col < (ptrdiff_t)forest->dim;
+}
+
+static
+size_t forest_pos_to_idx(const Forest* forest, Pos pos) {
+	assert(forest);
+	assert(forest_in_bounds(forest, pos));
+	return (size_t)(pos.row * (ptrdiff_t)forest->dim + pos.col);
+}
+
+static
+Pos forest_idx_to_pos(const Forest* forest, size_t idx) {
+	assert(forest);
+	return (Pos){
+		.row = (ptrdiff_t)(idx / forest->dim),
+		.col = (ptrdiff_t)(idx % forest->dim),
+	};
+}
+
+static
 char forest_at(const Forest* forest, size_t row, size_t col) {
 	assert(forest);
 	assert(row < forest->dim);
@@ -41,10 +69,10 @@ char forest_at(const Forest* forest, size_t row, size_t col) {
 }
 
 static
-bool forest_in_bounds(const Forest* forest, ptrdiff_t row, ptrdiff_t col) {
+char forest_at_pos(const Forest* forest, Pos pos) {
 	assert(forest);
-	return row >= 0 && row < (ptrdiff_t)forest->dim
-		&& col >= 0 && col < (ptrdiff_t)forest->dim;
+	assert(forest_in_bounds(forest, pos));
+	return *VectorChar_at_c(&forest->grid, forest_pos_to_idx(forest, pos));
 }
 
 #if AOC_ENABLE_DEBUG_LOGS
@@ -109,53 +137,69 @@ int count_aligned_squares_from(const Forest* forest, size_t row, size_t col, FIL
 }
 
 static
-int count_free_squares_from(const Forest* forest, size_t row, size_t col, FILE* log) {
-	if (forest_at(forest, row, col) != SYM_TREE)
+int count_free_squares_from(const Forest* forest, Pos c1, FILE* log) {
+	if (forest_at_pos(forest, c1) != SYM_TREE)
 		return 0;
 
 	if (log)
-		fprintf(log, "Tree at (%zu, %zu)\n", row, col);
+		fprintf(log, "Tree at (%zu, %zu)\n", c1.row, c1.col);
 
 	int count = 0;
 	
-	for (size_t idx = row * forest->dim + col + 1; idx < VectorChar_size(&forest->grid); ++idx) {
+	for (size_t idx = forest_pos_to_idx(forest, c1) + 1;
+		idx < VectorChar_size(&forest->grid);
+		++idx
+	) {
 		if (*VectorChar_at_c(&forest->grid, idx) != SYM_TREE)
 			continue;
 		
-		const ptrdiff_t t2_row = (ptrdiff_t)(idx / forest->dim); // == row + offset_y
-		const ptrdiff_t t2_col = (ptrdiff_t)(idx % forest->dim); // == col + offset_x
-		const ptrdiff_t offset_y = t2_row - (ptrdiff_t)row; // 1
-		const ptrdiff_t offset_x = t2_col - (ptrdiff_t)col; // 3
+		const Pos c2 = forest_idx_to_pos(forest, idx);
+		// c2.row == c1.row + offset_y
+		// c2.col == c1.col + offset_x
+
+		const ptrdiff_t offset_y = c2.row - c1.row; // NOTE: non-negative
+		const ptrdiff_t offset_x = c2.col - c1.col; // NOTE: positive, negative, or zero
+
 		if (log) {
-			fprintf(log, "Tree #2 at (%zu, %zu), candidate offsets %td, %td...\n", t2_row, t2_col,
+			fprintf(log, "Tree #2 at (%td, %td), candidate offsets %td, %td...\n", c2.row, c2.col,
 				offset_y, offset_x);
 		}
 
-		// Check other two corners
-		const ptrdiff_t t3_row = (ptrdiff_t)row + offset_x;
-		const ptrdiff_t t3_col = (ptrdiff_t)col - offset_y;
-
-		const ptrdiff_t t4_row = t2_row + offset_x;
-		const ptrdiff_t t4_col = t2_col - offset_y;
+		// Check other two corners. If t1 and t2 are the basis, t3 and t4 could be either up or down
+		const Pos c3 = c2.col <= c1.col
+			? (Pos){.row = c1.row - offset_x, .col = c1.col + offset_y} // c3 is to the right
+			: (Pos){.row = c1.row + offset_x, .col = c1.col - offset_y} // c3 is to the left
+		;
+		const Pos c4 = c2.col <= c1.col
+			? (Pos){.row = c2.row - offset_x, .col = c2.col + offset_y} // c4 is to the right
+			: (Pos){.row = c2.row + offset_x, .col = c2.col - offset_y} // c4 is to the left
+		;
 
 		if (log) {
-			fprintf(log, "Checking (%td, %td) and (%td, %td)...\n", t3_row, t3_col, t4_row,
-				t4_col);
+			fprintf(log, "Checking (%td, %td) and (%td, %td)...\n", c3.row, c3.col, c4.row, c4.col);
 		}
 
-		if (!forest_in_bounds(forest, t3_row, t3_col) || !forest_in_bounds(forest, t4_row, t4_col))
+		if (!forest_in_bounds(forest, c3) || !forest_in_bounds(forest, c4)) {
+			if (log)
+				fprintf(log, "Check failed: out of bounds\n");
 			continue;
-
-		const char t3 = forest_at(forest, (size_t)t3_row, (size_t)t3_col);
-		const char t4 = forest_at(forest, (size_t)t4_row, (size_t)t4_col);
-		if (log) {
-			fprintf(log, "In bounds! t3 = '%c', t4 = '%c'\n", t3, t4);
 		}
-		if (t3 == SYM_TREE && t4 == SYM_TREE) {
+		if (forest_pos_to_idx(forest, c3) < idx || forest_pos_to_idx(forest, c4) < idx) {
+			if (log)
+				fprintf(log, "Check failed: checked before already\n");
+			continue;
+		}
+
+		const char c3_value = forest_at_pos(forest, c3);
+		const char c4_value = forest_at_pos(forest, c4);
+		if (log) {
+			fprintf(log, "In bounds! c3 = '%c', c4 = '%c'\n", c3_value, c4_value);
+		}
+		if (c3_value == SYM_TREE && c4_value == SYM_TREE) {
 			++count;
 			if (log) {
-				fprintf(log, "Found square at (%zu, %zu), offsets %td, %td\n", row, col, offset_y,
-					offset_x);
+				fprintf(log, "Found square at (%td, %td), offsets %td, %td\n", c1.row, c1.col,
+					offset_y, offset_x);
 			}
 		}
 	}
@@ -184,12 +228,11 @@ int count_free_squares(const Forest* forest, FILE* log) {
 	assert(forest);
 
 	int count = 0;
-	for (size_t row = 0; row < forest->dim; ++row) {
-		for (size_t col = 0; col < forest->dim; ++col) {
-			count += count_free_squares_from(forest, row, col, log);
+	for (ptrdiff_t row = 0; row < (ptrdiff_t)forest->dim; ++row) {
+		for (ptrdiff_t col = 0; col < (ptrdiff_t)forest->dim; ++col) {
+			count += count_free_squares_from(forest, (Pos){row, col}, log);
 		}
 	}
-
 	return count;
 }
 
@@ -258,7 +301,7 @@ int main(int argc, char* argv[]) {
 	forest_print(&forest, stdout);
 #endif
 	FILE* log = AOC_ENABLE_DEBUG_LOGS ? stdout : NULL;
-	//printf("Grid-aligned squares: %d\n", count_aligned_squares(&forest, log));
+	printf("Grid-aligned squares: %d\n", count_aligned_squares(&forest, log));
 	printf("Free squares: %d\n", count_free_squares(&forest, log));
 
 cleanup:
