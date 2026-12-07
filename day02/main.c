@@ -130,7 +130,7 @@ size_t optimize_program(const ProgramBag* prog, int starting_pos) {
 
 static
 void print_help(FILE* out) {
-	fputs("Usage: day01 <input_file>\n", out);
+	fputs("Usage: day02 <input_file>\n", out);
 }
 
 int main(int argc, char* argv[]) {

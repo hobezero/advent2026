@@ -173,7 +173,7 @@ int count_free_squares(const Forest* forest, FILE* log) {
 
 static
 void print_help(FILE* out) {
-	fputs("Usage: day01 <input_file>\n", out);
+	fputs("Usage: day03 <input_file>\n", out);
 }
 
 int main(int argc, char* argv[]) {
