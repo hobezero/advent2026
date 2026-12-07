@@ -12,12 +12,16 @@
 
 typedef struct {
 	void* data;
-	size_t size;
-	size_t capacity;
+	ptrdiff_t size;
+	ptrdiff_t capacity;
 } InternalVector;
 
 inline
-bool internal_vector_ensure_cap(InternalVector* self, size_t elem_size, size_t requested_cap) {
+bool internal_vector_ensure_cap(
+	InternalVector* self,
+	ptrdiff_t elem_size,
+	ptrdiff_t requested_cap
+) {
 	assert(self);
 	assert(self->capacity >= self->size);
 
@@ -25,17 +29,17 @@ bool internal_vector_ensure_cap(InternalVector* self, size_t elem_size, size_t r
 		return true;
 	}
 
-	const size_t natural_cap = self->capacity == 0 ? 4 : self->capacity / 2 * 3;
-	const size_t new_cap = natural_cap > requested_cap ? natural_cap : requested_cap;
+	const ptrdiff_t natural_cap = self->capacity == 0 ? 4 : self->capacity / 2 * 3;
+	const ptrdiff_t new_cap = natural_cap > requested_cap ? natural_cap : requested_cap;
 	
-	void* const new_data = malloc(elem_size * new_cap);
+	void* const new_data = malloc((size_t)(elem_size * new_cap));
 	if (!new_data) {
 		fprintf(stderr, "Vector: failed to grow storage from %zu to %zu elements\n",
 			self->capacity, new_cap);
 		return false;
 	}
 	if (self->size > 0) {
-		memcpy(new_data, self->data, elem_size * self->size);
+		memcpy(new_data, self->data, (size_t)(elem_size * self->size));
 	}
 
 #if AOC_ENABLE_DEBUG_LOGS
@@ -50,7 +54,7 @@ bool internal_vector_ensure_cap(InternalVector* self, size_t elem_size, size_t r
 
 #ifdef AOC_VECTOR_IMPL
 extern inline
-bool internal_vector_ensure_cap(InternalVector* self, size_t elem_size, size_t requested_cap);
+bool internal_vector_ensure_cap(InternalVector* self, ptrdiff_t elem_size, ptrdiff_t requested_cap);
 #endif
 
 #define DECLARE_VECTOR_TYPE(name, elem_type) \
@@ -83,17 +87,17 @@ bool internal_vector_ensure_cap(InternalVector* self, size_t elem_size, size_t r
 	} \
 	\
 	inline \
-	size_t name##_size(const name* self) { \
+	ptrdiff_t name##_size(const name* self) { \
 		return self->impl.size; \
 	} \
 	\
 	inline \
-	size_t name##_capacity(const name* self) { \
+	ptrdiff_t name##_capacity(const name* self) { \
 		return self->impl.capacity; \
 	} \
 	\
 	inline \
-	const elem_type* name##_at_c(const name* self, size_t idx) { \
+	const elem_type* name##_at_c(const name* self, ptrdiff_t idx) { \
 		assert(self); \
 		assert(idx < self->impl.size); \
 		elem_type* elems = (elem_type*)self->impl.data; \
@@ -101,7 +105,7 @@ bool internal_vector_ensure_cap(InternalVector* self, size_t elem_size, size_t r
 	} \
 	\
 	inline \
-	elem_type* name##_at(name* self, size_t idx) { \
+	elem_type* name##_at(name* self, ptrdiff_t idx) { \
 		assert(self); \
 		assert(idx < self->impl.size); \
 		elem_type* elems = (elem_type*)self->impl.data; \
@@ -131,16 +135,16 @@ bool internal_vector_ensure_cap(InternalVector* self, size_t elem_size, size_t r
 	elem_type* name##_data(name* self); \
 	\
 	extern inline \
-	size_t name##_size(const name* self); \
+	ptrdiff_t name##_size(const name* self); \
 	\
 	extern inline \
-	size_t name##_capacity(const name* self); \
+	ptrdiff_t name##_capacity(const name* self); \
 	\
 	extern inline \
-	const elem_type* name##_at_c(const name* self, size_t idx) ;\
+	const elem_type* name##_at_c(const name* self, ptrdiff_t idx) ;\
 	\
 	extern inline \
-	elem_type* name##_at(name* self, size_t idx); \
+	elem_type* name##_at(name* self, ptrdiff_t idx); \
 	\
 	extern inline \
 	bool name##_push(name* self, elem_type value);

@@ -19,7 +19,7 @@ DECLARE_DEFINE_VECTOR_TYPE(VectorChar, char)
 
 typedef struct {
 	VectorChar grid;
-	size_t dim;
+	ptrdiff_t dim;
 } Forest;
 
 typedef struct {
@@ -40,28 +40,28 @@ void forest_destroy(Forest* forest) {
 static
 bool forest_in_bounds(const Forest* forest, Pos pos) {
 	assert(forest);
-	return pos.row >= 0 && pos.row < (ptrdiff_t)forest->dim
-		&& pos.col >= 0 && pos.col < (ptrdiff_t)forest->dim;
+	return pos.row >= 0 && pos.row < forest->dim
+		&& pos.col >= 0 && pos.col < forest->dim;
 }
 
 static
-size_t forest_pos_to_idx(const Forest* forest, Pos pos) {
+ptrdiff_t forest_pos_to_idx(const Forest* forest, Pos pos) {
 	assert(forest);
 	assert(forest_in_bounds(forest, pos));
-	return (size_t)(pos.row * (ptrdiff_t)forest->dim + pos.col);
+	return (pos.row * forest->dim + pos.col);
 }
 
 static
-Pos forest_idx_to_pos(const Forest* forest, size_t idx) {
+Pos forest_idx_to_pos(const Forest* forest, ptrdiff_t idx) {
 	assert(forest);
 	return (Pos){
-		.row = (ptrdiff_t)(idx / forest->dim),
-		.col = (ptrdiff_t)(idx % forest->dim),
+		.row = idx / forest->dim,
+		.col = idx % forest->dim,
 	};
 }
 
 static
-char forest_at(const Forest* forest, size_t row, size_t col) {
+char forest_at(const Forest* forest, ptrdiff_t row, ptrdiff_t col) {
 	assert(forest);
 	assert(row < forest->dim);
 	assert(col < forest->dim);
@@ -82,7 +82,7 @@ void forest_print(const Forest* forest, FILE* out) {
 	assert(forest);
 	assert(forest->dim * forest->dim == VectorChar_size(&forest->grid));
 	const char* data = VectorChar_cdata(&forest->grid);
-	for (size_t row = 0; row < forest->dim; ++row) {
+	for (ptrdiff_t row = 0; row < forest->dim; ++row) {
 		fprintf(out, "%.*s\n", (int)forest->dim, data + row * forest->dim);
 	}
 	fputc('\n', out);
@@ -97,28 +97,28 @@ void forest_print(const Forest* forest, FILE* out) {
 // -------------
 
 static
-int count_aligned_squares_from(const Forest* forest, size_t row, size_t col, FILE* log) {
+int count_aligned_squares_from(const Forest* forest, ptrdiff_t row, ptrdiff_t col, FILE* log) {
 	if (forest_at(forest, row, col) != SYM_TREE)
 		return 0;
 
 	if (log)
-		fprintf(log, "Tree at (%zu, %zu)\n", row, col);
+		fprintf(log, "Tree at (%td, %td)\n", row, col);
 
 	int count = 0;
-	for (size_t size = 1; col + size < forest->dim; ++size) {
+	for (ptrdiff_t size = 1; col + size < forest->dim; ++size) {
 		// Check top right first
 		if (forest_at(forest, row, col + size) != SYM_TREE)
 			continue;
 
 		if (log)
-			fprintf(log, "Top right at (%zu, %zu), candidate size %zu...\n", row, col + size, size);
+			fprintf(log, "Top right at (%td, %td), candidate size %td...\n", row, col + size, size);
 
 		// Check two bottom corners
 		if (row + size >= forest->dim || col + size >= forest->dim)
 			continue;
 
 		if (log) {
-			fprintf(log, "Checking (%zu, %zu) and (%zu, %zu)...\n", row + size, col, row + size,
+			fprintf(log, "Checking (%td, %td) and (%td, %td)...\n", row + size, col, row + size,
 				col + size);
 		}
 
@@ -127,7 +127,7 @@ int count_aligned_squares_from(const Forest* forest, size_t row, size_t col, FIL
 		if (bottom_left == SYM_TREE && bottom_right == SYM_TREE) {
 			++count;
 			if (log)
-				fprintf(log, "Found square at (%zu, %zu), size %zu\n", row, col, size);
+				fprintf(log, "Found square at (%td, %td), size %td\n", row, col, size);
 		}
 	}
 	if (log)
@@ -142,11 +142,11 @@ int count_free_squares_from(const Forest* forest, Pos c1, FILE* log) {
 		return 0;
 
 	if (log)
-		fprintf(log, "Tree at (%zu, %zu)\n", c1.row, c1.col);
+		fprintf(log, "Tree at (%td, %td)\n", c1.row, c1.col);
 
 	int count = 0;
 	
-	for (size_t idx = forest_pos_to_idx(forest, c1) + 1;
+	for (ptrdiff_t idx = forest_pos_to_idx(forest, c1) + 1;
 		idx < VectorChar_size(&forest->grid);
 		++idx
 	) {
@@ -214,8 +214,8 @@ int count_aligned_squares(const Forest* forest, FILE* log) {
 	assert(forest);
 
 	int count = 0;
-	for (size_t row = 0; row < forest->dim; ++row) {
-		for (size_t col = 0; col < forest->dim; ++col) {
+	for (ptrdiff_t row = 0; row < forest->dim; ++row) {
+		for (ptrdiff_t col = 0; col < forest->dim; ++col) {
 			count += count_aligned_squares_from(forest, row, col, log);
 		}
 	}
@@ -228,8 +228,8 @@ int count_free_squares(const Forest* forest, FILE* log) {
 	assert(forest);
 
 	int count = 0;
-	for (ptrdiff_t row = 0; row < (ptrdiff_t)forest->dim; ++row) {
-		for (ptrdiff_t col = 0; col < (ptrdiff_t)forest->dim; ++col) {
+	for (ptrdiff_t row = 0; row < forest->dim; ++row) {
+		for (ptrdiff_t col = 0; col < forest->dim; ++col) {
 			count += count_free_squares_from(forest, (Pos){row, col}, log);
 		}
 	}
@@ -263,30 +263,29 @@ int main(int argc, char* argv[]) {
 
 	Forest forest = forest_new();
 	bool is_first_line = true;
-	size_t col = 0;
-	size_t row = 0;
+	Pos pos = {0};
 	int c;
 	while ((c = fgetc(input_file)) != EOF) {
 		switch (c) {
 			case SYM_TREE:
 			case SYM_GROUND: {
-				++col;
+				++pos.col;
 				VectorChar_push(&forest.grid, (char)c);
 				break;
 			}
 			case '\n': {
 				if (is_first_line) {
 					is_first_line = false;
-					forest.dim = col;
+					forest.dim = pos.col;
 				}
-				else if (col != 0 && col != forest.dim) {
+				else if (pos.col != 0 && pos.col != forest.dim) {
 					ok = false;
-					fprintf(stderr, "ERROR: In row %zu expected %zu columns, got %zu\n", row + 1,
-						forest.dim, col);
+					fprintf(stderr, "ERROR: In row %td expected %td columns, got %td\n",
+						pos.row + 1, forest.dim, pos.col);
 					goto cleanup;
 				}
-				col = 0;
-				++row;
+				pos.col = 0;
+				++pos.row;
 				break;
 			}
 			default:

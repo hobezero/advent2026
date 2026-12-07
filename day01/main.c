@@ -30,21 +30,23 @@ DEFINE_VECTOR_TYPE(VectorInt, int)
 DECLARE_VECTOR_TYPE(VectorFreq, Frequency)
 DEFINE_VECTOR_TYPE(VectorFreq, Frequency)
 
+#define SOLUTION_SIZE 3
+
 typedef struct {
-	Frequency top[3];
-	Frequency bottom[3];
-	size_t top_product;
-	size_t bottom_product;
+	Frequency top[SOLUTION_SIZE];
+	Frequency bottom[SOLUTION_SIZE];
+	long long top_product;
+	long long bottom_product;
 } Solution;
 
 Solution solve(const VectorInt* ids) {
 	VectorFreq freqs = VectorFreq_new();
 
-	for (size_t i = 0; i < VectorInt_size(ids); ++i) {
+	for (ptrdiff_t i = 0; i < VectorInt_size(ids); ++i) {
 		int curr_id = *VectorInt_at_c(ids, i);
 		// Very naive algo, O(n^2)
 		bool found = false;
-		for (size_t fi = 0; fi < VectorFreq_size(&freqs); ++fi) {
+		for (ptrdiff_t fi = 0; fi < VectorFreq_size(&freqs); ++fi) {
 			if (VectorFreq_at_c(&freqs, fi)->id == curr_id) {
 				++(VectorFreq_at(&freqs, fi)->frequency);
 				found = true;
@@ -59,7 +61,7 @@ Solution solve(const VectorInt* ids) {
 	assert(VectorFreq_size(&freqs) <= VectorInt_size(ids));
 
 	Solution solution = {0};
-	for (size_t i = 0; i < VectorFreq_size(&freqs); ++i) {
+	for (ptrdiff_t i = 0; i < VectorFreq_size(&freqs); ++i) {
 		int id = VectorFreq_at_c(&freqs, i)->id;
 		size_t freq = VectorFreq_at_c(&freqs, i)->frequency;
 		if (freq == 0) { // Can this ever happen?
@@ -133,7 +135,7 @@ int main(int argc, char* argv[]) {
 	}
 
 	const char* input_path = argv[1];
-	printf("Input: %s\n", input_path);
+	printf("Input file: %s\n", input_path);
 
 	FILE* input_file = fopen(input_path, "r");
 	if (!input_file) {
@@ -149,18 +151,18 @@ int main(int argc, char* argv[]) {
 	// TODO: Check and report I/O errors
 
 	Solution solution = solve(&ids);
-	for (size_t i = 0; i < sizeof(solution.top) / sizeof(solution.top[0]); ++i) {
-		printf("Top #%zu: %d (%zu)\n", i + 1, solution.top[i].id, solution.top[i].frequency);
+	for (ptrdiff_t i = 0; i < SOLUTION_SIZE; ++i) {
+		printf("Top #%td: %d (%zu)\n", i + 1, solution.top[i].id, solution.top[i].frequency);
 	}
-	printf("Top product: %zu\n", solution.top_product);
-	for (size_t i = 0; i < sizeof(solution.bottom) / sizeof(solution.bottom[0]); ++i) {
-		printf("Bottom #%zu: %d (%zu)\n", i + 1, solution.bottom[i].id,
+	printf("Top product: %lld\n", solution.top_product);
+	for (ptrdiff_t i = 0; i < SOLUTION_SIZE; ++i) {
+		printf("Bottom #%td: %d (%zu)\n", i + 1, solution.bottom[i].id,
 			solution.bottom[i].frequency);
 	}
-	printf("Bottom product: %zu\n", solution.bottom_product);
+	printf("Bottom product: %lld\n", solution.bottom_product);
 
 #if AOC_ENABLE_DEBUG_LOGS
-	printf("Read %zu ids\n", VectorInt_size(&ids));
+	printf("Read %td ids\n", VectorInt_size(&ids));
 	if (VectorInt_size(&ids) > 0) {
 		printf("First: %d, last: %d\n", *VectorInt_at(&ids, 0),
 			*VectorInt_at(&ids, VectorInt_size(&ids) - 1));
