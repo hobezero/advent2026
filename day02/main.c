@@ -140,7 +140,7 @@ int main(int argc, char* argv[]) {
 	}
 
 	const char* input_path = argv[1];
-	printf("Input: %s\n", input_path);
+	printf("Input file: %s\n", input_path);
 
 	FILE* input_file = fopen(input_path, "r");
 	if (!input_file) {

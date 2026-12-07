@@ -4,7 +4,7 @@
 #include <assert.h>
 #include <stddef.h>
 #include <stdio.h>
-#include <string.h>
+#include <stdlib.h>
 
 #ifndef AOC_VECTOR_IMPL
 #	define AOC_VECTOR_IMPL 0
@@ -153,4 +153,4 @@ bool internal_vector_ensure_cap(InternalVector* self, ptrdiff_t elem_size, ptrdi
 	DECLARE_VECTOR_TYPE(name, elem_type) \
 	DEFINE_VECTOR_TYPE(name, elem_type)
 
-#endif
+#endif // include guard
