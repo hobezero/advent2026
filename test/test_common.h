@@ -25,6 +25,7 @@ void test_stats_merge_in(TestStats* stats, const CaseResult* case_result);
 
 #define RUN_TEST_CASE(name) \
 	do { \
+		printf(" -- Running " #name "...\n"); \
 		CaseResult result = case_result_new(); \
 		name(#name, &result); \
 		test_stats_merge_in(stats, &result); \
@@ -50,6 +51,21 @@ void handle_test_assertion_failure(const AssertionResult* result);
 				.line = __LINE__, \
 				.expr_str = #expr \
 			}); \
+		} \
+	} while (false)
+
+#define REQUIRE(expr) \
+	do { \
+		++internal_case_result->assertions_total; \
+		if (!(expr)) { \
+			++internal_case_result->assertions_failed; \
+			handle_test_assertion_failure(&(AssertionResult) { \
+				.case_name = internal_case_name, \
+				.file = __FILE__, \
+				.line = __LINE__, \
+				.expr_str = #expr \
+			}); \
+			goto cleanup; \
 		} \
 	} while (false)
 

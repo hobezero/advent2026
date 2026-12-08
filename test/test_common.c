@@ -25,7 +25,7 @@ void test_stats_merge_in(TestStats* stats, const CaseResult* case_result) {
 
 void handle_test_assertion_failure(const AssertionResult* result) {
 	assert(result);
-	fprintf(stderr, "    Test assertion '%s' failed at %s:%d\n", result->expr_str, result->file,
+	printf("    ERROR: Test assertion '%s' failed at %s:%d\n", result->expr_str, result->file,
 		result->line);
 }
 

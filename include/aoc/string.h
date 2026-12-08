@@ -11,7 +11,7 @@
 typedef struct {
 	union {
 		char* ptr;
-		char small[sizeof(char*)];
+		char small[sizeof(char*)]; // For SBO. Unused for now
 	};
 	ptrdiff_t size;
 	ptrdiff_t capacity;
@@ -95,7 +95,7 @@ const char* String_cdata(const String* self) {
 
 char* String_data(String* self) {
 	assert(self);
-	return self->size == 0 ? self->small : self->ptr;
+	return self->size == 0 ? NULL : self->ptr;
 }
 
 #if 0
