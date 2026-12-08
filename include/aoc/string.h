@@ -8,68 +8,85 @@
 #include <stdlib.h>
 #include <string.h>
 
+// Number of characters excluding the \0 that fit into the small buffer
+// TODO: Actually implement SBO
+#define INTERNAL_STRING_SBO_THRESHOLD 0 
+
 typedef struct {
 	union {
 		char* ptr;
-		char small[sizeof(char*)]; // For SBO. Unused for now
+		// For SBO. Unused for now
+		char small[sizeof(char*)]; 
 	};
 	ptrdiff_t size;
+	// NOTE: Number of characters, NOT the size of the allocated buffer, as \0 doesn't count
 	ptrdiff_t capacity;
 } String;
 
-String String_new(void);
+inline
+char* internal_string_buffer(String* self) {
+	return self->capacity <= INTERNAL_STRING_SBO_THRESHOLD ? self->small : self->ptr;
+}
 
-String String_make_from_str(const char* lit);
+inline
+const char* internal_string_c_buffer(const String* self) {
+	return self->capacity <= INTERNAL_STRING_SBO_THRESHOLD ? self->small : self->ptr;
+}
 
-const char* String_cdata(const String* self);
-
-char* String_data(String* self);
-
-#if 0
+inline
 bool internal_string_ensure_cap(String* self, ptrdiff_t requested_cap) {
 	assert(self);
 	assert(self->capacity >= self->size);
 
 	if (requested_cap <= self->capacity) {
+		// TODO: Shrink storage?
 		return true;
 	}
 
-	const ptrdiff_t natural_cap = self->capacity == 0 ? 8 : self->capacity / 2 * 3;
+	const ptrdiff_t natural_cap = self->capacity / 2 * 3;
 	const ptrdiff_t new_cap = natural_cap > requested_cap ? natural_cap : requested_cap;
-	
-	char* const new_data = malloc((size_t)new_cap);
-	if (!new_data) {
-		fprintf(stderr, "ERROR: String: failed to grow storage from %zu to %zu bytes\n",
-			self->capacity, new_cap);
-		return false;
-	}
-	if (self->size > 0) {
-		memcpy(new_data, self->data, (size_t)(elem_size * self->size));
-	}
 
 #if AOC_ENABLE_DEBUG_LOGS
-	printf("String: growing from %zu to %zu elements, current size = %zu\n", self->capacity,
-		new_cap, self->size);
+		printf("String: growing from %zu to %zu characters, current size = %zu\n", self->capacity,
+			new_cap, self->size);
 #endif
-	free(self->data);
-	self->data = new_data;
+	if (new_cap <= INTERNAL_STRING_SBO_THRESHOLD) {
+		// TODO: Handle SBO
+	}
+	else {
+		// TODO: Utilize realloc when both `self->capacity` and `new_cap` are below the SBO
+		// threshold
+		char* const new_data = (char*)malloc((size_t)new_cap + 1);
+		if (!new_data) {
+			fprintf(stderr, "ERROR: String: failed to grow storage from %zu to %zu characters\n",
+				self->capacity, new_cap);
+			return false;
+		}
+		char* old_data = self->capacity <= INTERNAL_STRING_SBO_THRESHOLD ? self->small : self->ptr;
+		if (self->size > 0) {
+			memcpy(new_data, old_data, (size_t)(self->size + 1));
+		}
+
+		if (self->capacity > INTERNAL_STRING_SBO_THRESHOLD) {
+			free(self->ptr);
+		}
+		self->ptr = new_data;
+	}
+
 	self->capacity = new_cap;
 	return true;
 }
 
-bool String_read_line(String* str, File* stream);
-
-#endif
-#ifdef AOC_STRING_IMPL
-
+inline
 String String_new(void) {
 	return (String){
 		.small = {0},
 		.size = 0,
-		.capacity = 0
+		.capacity = INTERNAL_STRING_SBO_THRESHOLD,
 	};
 }
 
+inline
 String String_make_from_str(const char* lit) {
 	size_t len = strlen(lit);
 	if (len == 0)
@@ -80,6 +97,7 @@ String String_make_from_str(const char* lit) {
 		fputs("ERROR: String: failed to allocate memory\n", stderr);
 		return String_new();
 	}
+	memcpy(data, lit, len + 1);
 	
 	return (String){
 		.ptr = data,
@@ -88,18 +106,95 @@ String String_make_from_str(const char* lit) {
 	};
 }
 
+inline
+void String_destroy(String* self) {
+	if (!self)
+		return;
+
+	if (self->capacity <= INTERNAL_STRING_SBO_THRESHOLD)
+		return;
+
+	free(self->ptr);
+}
+
+inline
+void String_free(String* self) {
+	if (!self)
+		return;
+
+	if (self->capacity > INTERNAL_STRING_SBO_THRESHOLD)
+		free(self->ptr);
+
+	free(self);
+}
+
+inline
 const char* String_cdata(const String* self) {
 	assert(self);
-	return self->size == 0 ? self->small : self->ptr;
+
+	if (self->size == 0)
+		return NULL;
+
+	return internal_string_c_buffer(self);
 }
 
+inline
 char* String_data(String* self) {
 	assert(self);
-	return self->size == 0 ? NULL : self->ptr;
+
+	if (self->size == 0)
+		return NULL;
+
+	return internal_string_buffer(self);
 }
 
+inline
+bool String_append_char(String* self, char ch) {
+	assert(self);
+	if (!internal_string_ensure_cap(self, self->size + 1))
+		return false;
+	char* const data = internal_string_buffer(self);
+	data[self->size++] = ch;
+	data[self->size] = '\0';
+	return true;
+}
+
+bool String_read_line(String* str, FILE* stream);
+
+#ifdef AOC_STRING_IMPL
+
+extern inline
+char* internal_string_buffer(String* self);
+
+extern inline
+const char* internal_string_c_buffer(const String* self);
+
+extern inline
+bool internal_string_ensure_cap(String* self, ptrdiff_t requested_cap);
+
+extern inline
+String String_new(void);
+
+extern inline
+String String_make_from_str(const char* lit);
+
+extern inline
+void String_destroy(String* self);
+
+extern inline
+void String_free(String* self);
+
+extern inline
+bool String_append_char(String* self, char ch);
+
+extern inline
+const char* String_cdata(const String* self);
+
+extern inline
+char* String_data(String* self);
+
 #if 0
-bool String_read_line_to(String* str, File* stream) {
+bool String_read_line(String* str, File* stream) {
 	int c;
 	while ((c = fgetc(stream)) != EOF) {
 		if (c == '\n')

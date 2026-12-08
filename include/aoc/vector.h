@@ -32,6 +32,11 @@ bool internal_vector_ensure_cap(
 	const ptrdiff_t natural_cap = self->capacity == 0 ? 4 : self->capacity / 2 * 3;
 	const ptrdiff_t new_cap = natural_cap > requested_cap ? natural_cap : requested_cap;
 	
+#if AOC_ENABLE_DEBUG_LOGS
+	printf("Vector: growing from %zu to %zu elements, current size = %zu\n", self->capacity,
+		new_cap, self->size);
+#endif
+	// TODO: Replace malloc with realloc (forgot we are not in C++)
 	void* const new_data = malloc((size_t)(elem_size * new_cap));
 	if (!new_data) {
 		fprintf(stderr, "Vector: failed to grow storage from %zu to %zu elements\n",
@@ -42,10 +47,6 @@ bool internal_vector_ensure_cap(
 		memcpy(new_data, self->data, (size_t)(elem_size * self->size));
 	}
 
-#if AOC_ENABLE_DEBUG_LOGS
-	printf("Vector: growing from %zu to %zu elements, current size = %zu\n", self->capacity,
-		new_cap, self->size);
-#endif
 	free(self->data);
 	self->data = new_data;
 	self->capacity = new_cap;
@@ -97,7 +98,7 @@ bool internal_vector_ensure_cap(InternalVector* self, ptrdiff_t elem_size, ptrdi
 	} \
 	\
 	inline \
-	const elem_type* name##_at_c(const name* self, ptrdiff_t idx) { \
+	const elem_type* name##_c_at(const name* self, ptrdiff_t idx) { \
 		assert(self); \
 		assert(idx < self->impl.size); \
 		elem_type* elems = (elem_type*)self->impl.data; \
@@ -141,7 +142,7 @@ bool internal_vector_ensure_cap(InternalVector* self, ptrdiff_t elem_size, ptrdi
 	ptrdiff_t name##_capacity(const name* self); \
 	\
 	extern inline \
-	const elem_type* name##_at_c(const name* self, ptrdiff_t idx) ;\
+	const elem_type* name##_c_at(const name* self, ptrdiff_t idx) ;\
 	\
 	extern inline \
 	elem_type* name##_at(name* self, ptrdiff_t idx); \

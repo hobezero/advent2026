@@ -43,11 +43,11 @@ Solution solve(const VectorInt* ids) {
 	VectorFreq freqs = VectorFreq_new();
 
 	for (ptrdiff_t i = 0; i < VectorInt_size(ids); ++i) {
-		int curr_id = *VectorInt_at_c(ids, i);
+		int curr_id = *VectorInt_c_at(ids, i);
 		// Very naive algo, O(n^2)
 		bool found = false;
 		for (ptrdiff_t fi = 0; fi < VectorFreq_size(&freqs); ++fi) {
-			if (VectorFreq_at_c(&freqs, fi)->id == curr_id) {
+			if (VectorFreq_c_at(&freqs, fi)->id == curr_id) {
 				++(VectorFreq_at(&freqs, fi)->frequency);
 				found = true;
 				break;
@@ -62,8 +62,8 @@ Solution solve(const VectorInt* ids) {
 
 	Solution solution = {0};
 	for (ptrdiff_t i = 0; i < VectorFreq_size(&freqs); ++i) {
-		int id = VectorFreq_at_c(&freqs, i)->id;
-		size_t freq = VectorFreq_at_c(&freqs, i)->frequency;
+		int id = VectorFreq_c_at(&freqs, i)->id;
+		size_t freq = VectorFreq_c_at(&freqs, i)->frequency;
 		if (freq == 0) { // Can this ever happen?
 			continue;
 		}
@@ -104,7 +104,6 @@ Solution solve(const VectorInt* ids) {
 				solution.bottom[2] = (Frequency){.id = id, .frequency = freq};
 			}
 		}
-
 	}
 	
 	solution.top_product

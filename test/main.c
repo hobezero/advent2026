@@ -9,10 +9,11 @@ int main(void) {
 
 	run_string_tests(&stats);
 
-	printf(" == Ran %d test case(s): %d succeeded, %d failed\n", stats.cases_total,
-		stats.cases_total - stats.cases_failed, stats.cases_failed);
 	printf(" == Ran %d assertion(s): %d succeeded, %d failed\n", stats.assertions_total,
 		stats.assertions_total - stats.assertions_failed, stats.assertions_failed);
+	printf(" == Ran %d test case(s): %d succeeded, %d failed\n", stats.cases_total,
+		stats.cases_total - stats.cases_failed, stats.cases_failed);
+	printf(" == Testing: %s\n!", stats.cases_failed == 0 ? "SUCCESS" : "FAILURE");
 
 	return stats.cases_failed == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }

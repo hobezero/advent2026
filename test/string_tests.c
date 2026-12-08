@@ -13,7 +13,62 @@ TEST_CASE(test_string_new) {
 	CHECK(str.capacity == 0);
 }
 
+TEST_CASE(test_string_make_from_str) {
+	String str = String_make_from_str("abc");
+
+	REQUIRE(str.size == 3);
+	CHECK(strcmp(String_data(&str), "abc") == 0);
+	CHECK(strcmp(String_cdata(&str), "abc") == 0);
+
+cleanup:
+	String_destroy(&str);
+}
+
+TEST_CASE(test_string_append_char) {
+	String str = String_new();
+	REQUIRE(str.size == 0);
+
+	String_append_char(&str, '1');
+	REQUIRE(str.size == 1);
+	CHECK(str.capacity >= 1);
+	CHECK(strcmp(String_data(&str), "1") == 0);
+
+	String_append_char(&str, '2');
+	REQUIRE(str.size == 2);
+	CHECK(str.capacity >= 2);
+	CHECK(strcmp(String_data(&str), "12") == 0);
+
+	String_append_char(&str, '3');
+	REQUIRE(str.size == 3);
+	CHECK(str.capacity >= 3);
+	CHECK(strcmp(String_data(&str), "123") == 0);
+
+	String_append_char(&str, '4');
+	REQUIRE(str.size == 4);
+	CHECK(str.capacity >= 4);
+	CHECK(strcmp(String_data(&str), "1234") == 0);
+
+	String_append_char(&str, '5');
+	String_append_char(&str, '6');
+	String_append_char(&str, '7');
+
+	String_append_char(&str, '8');
+	REQUIRE(str.size == 8);
+	CHECK(str.capacity >= 8);
+	CHECK(strcmp(String_data(&str), "12345678") == 0);
+
+	String_append_char(&str, '9');
+	REQUIRE(str.size == 9);
+	CHECK(str.capacity >= 9);
+	CHECK(strcmp(String_data(&str), "123456789") == 0);
+
+cleanup:
+	String_destroy(&str);
+}
+
 void run_string_tests(TestStats* stats) {
 	RUN_TEST_CASE(test_string_new);
+	RUN_TEST_CASE(test_string_make_from_str);
+	RUN_TEST_CASE(test_string_append_char);
 }
 
