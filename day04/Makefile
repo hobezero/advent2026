@@ -1,7 +1,7 @@
 PROBLEM = day04
 
 OPT_LEVEL = 0
-ENABLE_DEBUG_LOGS = 0
+ENABLE_DEBUG_LOGS = 1
 SANITIZE_FLAGS = -fsanitize=address,undefined,leak
 SANITIZE_LINK_FLAGS = -fsanitize=address,undefined,leak
 
@@ -32,4 +32,5 @@ $(BUILD_DIR)/%.c.o: %.c
 
 .PHONY: clean
 clean:
-	rm -r $(BUILD_DIR)
+	[[ -d "${BUILD_DIR}" ]] && rm -r "$(BUILD_DIR)" || true
+
