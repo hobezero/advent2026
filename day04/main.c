@@ -19,13 +19,38 @@
 // The Algorithm
 // -------------
 
-int minimum_instructions(const char* str, ptrdiff_t size) {
-	int count = (int)size;
+void solve_barcode(const String* barcode, String* program) {
+	if (barcode->size == 0) {
+		String_clear(program);
+	}
+	// [0; split - 1] - template
+	// [split; barcode->size - 1] - tail, repeated template
+	for (ptrdiff_t split = 1; split <= barcode->size; ++split) {
+		String_assign_range(program, String_cdata(barcode), split);
+
+		ptrdiff_t j = split;
+		for (; j < barcode->size; ++j) {
+			const ptrdiff_t projected_idx = j % split;
+			char* prog_ch = String_at(program, projected_idx);
+			const char bar_ch = String_c_at(barcode, j);
+			if (*prog_ch == '?') {
 #if AOC_ENABLE_DEBUG_LOGS
-	printf("%s\n", str);
+				printf("Candidate %s refined: [%td] is '%c'\n", String_cdata(program),
+					projected_idx, bar_ch);
 #endif
-	
-	return count;
+				*prog_ch = bar_ch;
+			}
+			else if (*prog_ch != bar_ch && bar_ch != '?') {
+#if AOC_ENABLE_DEBUG_LOGS
+				printf("Candidate %s failed: [%td] (%c) != [%td] (%c)\n", String_cdata(program),
+					projected_idx, *prog_ch, j, bar_ch);
+#endif
+				break;
+			}
+		}
+		if (j == barcode->size)
+			return;
+	}
 }
 
 // CLI
@@ -53,23 +78,30 @@ int main(int argc, char* argv[]) {
 		return EXIT_FAILURE;
 	}
 
-	int solution = 0;
-	String line = String_new();
+	ptrdiff_t total_instructions = 0;
+	String barcode = String_new();
+	String program = String_new();
 
-	while (String_read_line(&line, input_file) == IoStatus_Ok) {
+	while (String_read_line(&barcode, input_file) == IoStatus_Ok) {
 #if AOC_ENABLE_DEBUG_LOGS
-		printf("\n%s\n", String_cdata(&line));
+		printf("\n%s\n", String_cdata(&barcode));
 #endif
-		solution += minimum_instructions(String_cdata(&line), line.size);
+		solve_barcode(&barcode, &program);
+		total_instructions += program.size;
 
-		String_clean(&line);
+#if AOC_ENABLE_DEBUG_LOGS
+		printf("%s\n", String_cdata(&program));
+#endif
+
+		String_clear(&barcode);
 	}
 
-	printf("\nInstructions required: %d\n", solution);
+	printf("\nInstructions required: %td\n", total_instructions);
 
-	String_destroy(&line);
-
+	String_destroy(&barcode);
+	String_destroy(&program);
 	fclose(input_file);
+
 	return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 

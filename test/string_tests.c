@@ -44,12 +44,21 @@ TEST_CASE(test_string_assign_from_range) {
 	String str = String_from_str("abc");
 
 	const char src1[] = "12345678901234567890";
-	String_assign_from_range(&str, src1 + 2, 10);
+	String_assign_range(&str, src1 + 2, 10);
 
 	REQUIRE(str.size == 10);
 	CHECK(str.capacity >= 10);
 	CHECK(strcmp(String_data(&str), "3456789012") == 0);
 	CHECK(strcmp(String_cdata(&str), "3456789012") == 0);
+
+	// Bigger capacity to lower
+	const char src2[] = "zxcvbn";
+	String_assign_range(&str, src2, 4);
+
+	REQUIRE(str.size == 4);
+	CHECK(str.capacity >= 4);
+	CHECK(strcmp(String_data(&str), "zxcv") == 0);
+	CHECK(strcmp(String_cdata(&str), "zxcv") == 0);
 
 cleanup:
 	String_destroy(&str);

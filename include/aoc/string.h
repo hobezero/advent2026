@@ -37,12 +37,12 @@ typedef enum {
 } IoStatus;
 
 inline
-char* internal_string_buffer(String* self) {
+const char* internal_string_c_buffer(const String* self) {
 	return self->capacity <= INTERNAL_STRING_SBO_THRESHOLD ? self->small : self->ptr;
 }
 
 inline
-const char* internal_string_c_buffer(const String* self) {
+char* internal_string_buffer(String* self) {
 	return self->capacity <= INTERNAL_STRING_SBO_THRESHOLD ? self->small : self->ptr;
 }
 
@@ -56,11 +56,11 @@ void internal_string_ensure_cap(String* self, ptrdiff_t requested_cap, bool pres
 		return;
 	}
 
-	const ptrdiff_t natural_cap = self->capacity / 2 * 3;
+	const ptrdiff_t natural_cap = self->capacity == 0 ? 16 : 2 * self->capacity;
 	const ptrdiff_t new_cap = natural_cap > requested_cap ? natural_cap : requested_cap;
 
 #if AOC_ENABLE_DEBUG_LOGS
-		printf("String: growing from %zu to %zu characters, current size = %zu\n", self->capacity,
+		printf("String: growing from %zu to %zu bytes, current size = %zu\n", self->capacity,
 			new_cap, self->size);
 #endif
 	if (new_cap <= INTERNAL_STRING_SBO_THRESHOLD) {
@@ -70,7 +70,7 @@ void internal_string_ensure_cap(String* self, ptrdiff_t requested_cap, bool pres
 		// TODO: Utilize realloc when both `self->capacity` and `new_cap` are below the SBO
 		// threshold
 		char* const new_data = (char*)malloc((size_t)new_cap + 1);
-		PANIC_CHECK_FMT(new_data,"String: failed to grow storage from %zu to %zu characters",
+		PANIC_CHECK_FMT(new_data,"String: failed to grow storage from %zu to %zu bytes",
 			self->capacity, new_cap);
 		char* old_data = self->capacity <= INTERNAL_STRING_SBO_THRESHOLD ? self->small : self->ptr;
 		if (preserve_data && self->size > 0) {
@@ -132,7 +132,7 @@ String String_from_range(const char* str, ptrdiff_t len) {
 }
 
 inline
-void String_assign_from_range(String* self, const char* str, ptrdiff_t len) {
+void String_assign_range(String* self, const char* str, ptrdiff_t len) {
 	assert(self);
 
 	if (len == 0) {
@@ -214,6 +214,22 @@ bool String_is_empty(const String* self) {
 }
 
 inline
+char String_c_at(const String* self, ptrdiff_t idx) {
+	assert(self);
+	assert(idx < self->size);
+
+	return internal_string_c_buffer(self)[idx];
+}
+
+inline
+char* String_at(String* self, ptrdiff_t idx) {
+	assert(self);
+	assert(idx < self->size);
+
+	return internal_string_buffer(self) + idx;
+}
+
+inline
 void String_append_char(String* self, char ch) {
 	assert(self);
 	internal_string_ensure_cap(self, self->size + 1, true);
@@ -225,6 +241,9 @@ void String_append_char(String* self, char ch) {
 IoStatus String_read_line(String* str, FILE* stream);
 
 #ifdef AOC_STRING_IMPL
+
+extern inline
+const char* internal_string_c_buffer(const String* self);
 
 extern inline
 char* internal_string_buffer(String* self);
@@ -245,7 +264,7 @@ extern inline
 String String_from_range(const char* str, ptrdiff_t len);
 
 extern inline
-void String_assign_from_range(String* self, const char* str, ptrdiff_t len);
+void String_assign_range(String* self, const char* str, ptrdiff_t len);
 
 extern inline
 void String_destroy(String* self);
@@ -267,6 +286,12 @@ char* String_data(String* self);
 
 extern inline
 bool String_is_empty(const String* self);
+
+extern inline
+char String_c_at(const String* self, ptrdiff_t idx);
+
+extern inline
+char* String_at(String* self, ptrdiff_t idx);
 
 IoStatus String_read_line(String* str, FILE* stream) {
 	int c;

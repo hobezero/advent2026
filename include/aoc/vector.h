@@ -28,16 +28,16 @@ void internal_vector_ensure_cap(
 		return;
 	}
 
-	const ptrdiff_t natural_cap = self->capacity == 0 ? 4 : self->capacity / 2 * 3;
+	const ptrdiff_t natural_cap = self->capacity == 0 ? 4 : 2 *self->capacity;
 	const ptrdiff_t new_cap = natural_cap > requested_cap ? natural_cap : requested_cap;
 	
 #if AOC_ENABLE_DEBUG_LOGS
-	printf("Vector: growing from %zu to %zu elements, current size = %zu\n", self->capacity,
+	printf("Vector: growing from %zu to %zu slots, current size = %zu\n", self->capacity,
 		new_cap, self->size);
 #endif
 	// TODO: Replace malloc with realloc (forgot we are not in C++)
 	void* const new_data = malloc((size_t)(elem_size * new_cap));
-	PANIC_CHECK_FMT(new_data, "Vector: failed to grow storage from %zu to %zu elements\n",
+	PANIC_CHECK_FMT(new_data, "Vector: failed to grow storage from %zu to %zu slots\n",
 		self->capacity, new_cap);
 
 	if (self->size > 0) {
