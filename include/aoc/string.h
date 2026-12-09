@@ -17,7 +17,7 @@
 
 // Number of characters excluding the \0 that fit into the small buffer
 // TODO: Actually implement SBO
-#define INTERNAL_STRING_SBO_THRESHOLD 0 
+#define INTERNAL_STRING_SBO_THRESHOLD 0
 
 typedef struct {
 	union {
@@ -47,7 +47,7 @@ const char* internal_string_c_buffer(const String* self) {
 }
 
 inline
-void internal_string_ensure_cap(String* self, ptrdiff_t requested_cap) {
+void internal_string_ensure_cap(String* self, ptrdiff_t requested_cap, bool preserve_data) {
 	assert(self);
 	assert(self->capacity >= self->size);
 
@@ -66,14 +66,14 @@ void internal_string_ensure_cap(String* self, ptrdiff_t requested_cap) {
 	if (new_cap <= INTERNAL_STRING_SBO_THRESHOLD) {
 		// TODO: Handle SBO
 	}
-	else {	
+	else {
 		// TODO: Utilize realloc when both `self->capacity` and `new_cap` are below the SBO
 		// threshold
 		char* const new_data = (char*)malloc((size_t)new_cap + 1);
 		PANIC_CHECK_FMT(new_data,"String: failed to grow storage from %zu to %zu characters",
 			self->capacity, new_cap);
 		char* old_data = self->capacity <= INTERNAL_STRING_SBO_THRESHOLD ? self->small : self->ptr;
-		if (self->size > 0) {
+		if (preserve_data && self->size > 0) {
 			memcpy(new_data, old_data, (size_t)(self->size + 1));
 		}
 
@@ -96,11 +96,12 @@ String String_new(void) {
 }
 
 inline
-String String_make_from_str(const char* lit) {
+String String_from_str(const char* lit) {
 	size_t len = strlen(lit);
 	if (len == 0)
 		return String_new();
 
+	// TODO: handle SBO
 	char* const data = (char*)malloc(len + 1);
 	PANIC_CHECK_MSG(data, "String: failed to allocate memory");
 	memcpy(data, lit, len + 1);
@@ -108,8 +109,42 @@ String String_make_from_str(const char* lit) {
 	return (String){
 		.ptr = data,
 		.size = (ptrdiff_t)len,
-		.capacity = (ptrdiff_t)len
+		.capacity = (ptrdiff_t)len,
 	};
+}
+
+inline
+String String_from_range(const char* str, ptrdiff_t len) {
+	if (len == 0)
+		return String_new();
+
+	// TODO: handle SBO
+	char* const data = (char*)malloc((size_t)len + 1);
+	PANIC_CHECK_MSG(data, "String: failed to allocate memory");
+	memcpy(data, str, (size_t)len);
+	data[len] = '\0';
+
+	return (String){
+		.ptr = data,
+		.size = len,
+		.capacity = len,
+	};
+}
+
+inline
+void String_assign_from_range(String* self, const char* str, ptrdiff_t len) {
+	assert(self);
+
+	if (len == 0) {
+		self->size = 0;
+		return;
+	}
+
+	internal_string_ensure_cap(self, len, false);
+	char* data = internal_string_buffer(self);
+	memcpy(data, str, (size_t)len);
+	data[len] = '\0';
+	self->size = len;
 }
 
 inline
@@ -138,7 +173,7 @@ void String_free(String* self) {
 }
 
 inline
-void String_clean(String* self) {
+void String_clear(String* self) {
 	assert(self);
 	self->size = 0;
 }
@@ -172,9 +207,16 @@ char* String_data(String* self) {
 }
 
 inline
+bool String_is_empty(const String* self) {
+	assert(self);
+
+	return self->size == 0;
+}
+
+inline
 void String_append_char(String* self, char ch) {
 	assert(self);
-	internal_string_ensure_cap(self, self->size + 1);
+	internal_string_ensure_cap(self, self->size + 1, true);
 	char* const data = internal_string_buffer(self);
 	data[self->size++] = ch;
 	data[self->size] = '\0';
@@ -191,13 +233,19 @@ extern inline
 const char* internal_string_c_buffer(const String* self);
 
 extern inline
-void internal_string_ensure_cap(String* self, ptrdiff_t requested_cap);
+void internal_string_ensure_cap(String* self, ptrdiff_t requested_cap, bool preserve_data);
 
 extern inline
 String String_new(void);
 
 extern inline
-String String_make_from_str(const char* lit);
+String String_from_str(const char* lit);
+
+extern inline
+String String_from_range(const char* str, ptrdiff_t len);
+
+extern inline
+void String_assign_from_range(String* self, const char* str, ptrdiff_t len);
 
 extern inline
 void String_destroy(String* self);
@@ -206,7 +254,7 @@ extern inline
 void String_free(String* self);
 
 extern inline
-void String_clean(String* self);
+void String_clear(String* self);
 
 extern inline
 void String_append_char(String* self, char ch);
@@ -216,6 +264,9 @@ const char* String_cdata(const String* self);
 
 extern inline
 char* String_data(String* self);
+
+extern inline
+bool String_is_empty(const String* self);
 
 IoStatus String_read_line(String* str, FILE* stream) {
 	int c;

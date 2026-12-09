@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 
+#define AOC_PANIC_IMPL
 #define AOC_STRING_IMPL
 #include "aoc/string.h"
 
@@ -13,12 +14,42 @@ TEST_CASE(test_string_new) {
 	CHECK(str.capacity == 0);
 }
 
-TEST_CASE(test_string_make_from_str) {
-	String str = String_make_from_str("abc");
+TEST_CASE(test_string_from_str) {
+	String str = String_from_str("abc");
 
 	REQUIRE(str.size == 3);
+	CHECK(str.capacity >= 3);
 	CHECK(strcmp(String_data(&str), "abc") == 0);
 	CHECK(strcmp(String_cdata(&str), "abc") == 0);
+
+cleanup:
+	String_destroy(&str);
+}
+
+TEST_CASE(test_string_from_range) {
+	const char src[] = "12345678901234567890";
+	String str = String_from_range(src + 2, 10);
+
+	REQUIRE(str.size == 10);
+	CHECK(str.capacity >= 10);
+	CHECK(strcmp(String_data(&str), "3456789012") == 0);
+	CHECK(strcmp(String_cdata(&str), "3456789012") == 0);
+
+cleanup:
+	String_destroy(&str);
+}
+
+TEST_CASE(test_string_assign_from_range) {
+	// Lower capacity to bigger
+	String str = String_from_str("abc");
+
+	const char src1[] = "12345678901234567890";
+	String_assign_from_range(&str, src1 + 2, 10);
+
+	REQUIRE(str.size == 10);
+	CHECK(str.capacity >= 10);
+	CHECK(strcmp(String_data(&str), "3456789012") == 0);
+	CHECK(strcmp(String_cdata(&str), "3456789012") == 0);
 
 cleanup:
 	String_destroy(&str);
@@ -68,7 +99,9 @@ cleanup:
 
 void run_string_tests(TestStats* stats) {
 	RUN_TEST_CASE(test_string_new);
-	RUN_TEST_CASE(test_string_make_from_str);
+	RUN_TEST_CASE(test_string_from_str);
 	RUN_TEST_CASE(test_string_append_char);
+	RUN_TEST_CASE(test_string_from_range);
+	RUN_TEST_CASE(test_string_assign_from_range);
 }
 
