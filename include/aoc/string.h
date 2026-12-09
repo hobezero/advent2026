@@ -1,6 +1,8 @@
 #ifndef AOC_STRING_H
 #define AOC_STRING_H
 
+// TODO: Move includes that aren't needed in header to AOC_STRING_IMPL section
+
 #include <assert.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -22,6 +24,12 @@ typedef struct {
 	// NOTE: Number of characters, NOT the size of the allocated buffer, as \0 doesn't count
 	ptrdiff_t capacity;
 } String;
+
+typedef enum {
+	IoStatus_Ok,
+	IoStatus_Eof,
+	IoStatus_Err,
+} IoStatus;
 
 inline
 char* internal_string_buffer(String* self) {
@@ -53,7 +61,7 @@ bool internal_string_ensure_cap(String* self, ptrdiff_t requested_cap) {
 	if (new_cap <= INTERNAL_STRING_SBO_THRESHOLD) {
 		// TODO: Handle SBO
 	}
-	else {
+	else {	
 		// TODO: Utilize realloc when both `self->capacity` and `new_cap` are below the SBO
 		// threshold
 		char* const new_data = (char*)malloc((size_t)new_cap + 1);
@@ -111,21 +119,38 @@ void String_destroy(String* self) {
 	if (!self)
 		return;
 
-	if (self->capacity <= INTERNAL_STRING_SBO_THRESHOLD)
-		return;
-
-	free(self->ptr);
+	if (self->capacity <= INTERNAL_STRING_SBO_THRESHOLD) {
+		memset(self->small, 0, INTERNAL_STRING_SBO_THRESHOLD);
+	}
+	else {
+		free(self->ptr);
+		self->ptr = NULL;
+	}
+	self->size = 0;
+	self->capacity = 0;
 }
 
 inline
 void String_free(String* self) {
 	if (!self)
 		return;
-
-	if (self->capacity > INTERNAL_STRING_SBO_THRESHOLD)
-		free(self->ptr);
-
+	
+	String_destroy(self);
 	free(self);
+}
+
+inline
+void String_clean(String* self) {
+	assert(self);
+	self->size = 0;
+}
+
+inline
+void String_resize(String* self, ptrdiff_t new_size) {
+	assert(self);
+	if (new_size == self->size)
+		return;
+	// WIP
 }
 
 inline
@@ -159,7 +184,7 @@ bool String_append_char(String* self, char ch) {
 	return true;
 }
 
-bool String_read_line(String* str, FILE* stream);
+IoStatus String_read_line(String* str, FILE* stream);
 
 #ifdef AOC_STRING_IMPL
 
@@ -185,6 +210,9 @@ extern inline
 void String_free(String* self);
 
 extern inline
+void String_clean(String* self);
+
+extern inline
 bool String_append_char(String* self, char ch);
 
 extern inline
@@ -193,24 +221,23 @@ const char* String_cdata(const String* self);
 extern inline
 char* String_data(String* self);
 
-#if 0
-bool String_read_line(String* str, File* stream) {
+IoStatus String_read_line(String* str, FILE* stream) {
 	int c;
 	while ((c = fgetc(stream)) != EOF) {
 		if (c == '\n')
 			break;
-		String_push(str, (char)c);
+		String_append_char(str, (char)c);
 	}
-	String_push('\0');
 
 	if (c == EOF) {
 		if (ferror(stream))
-			return false;
+			return IoStatus_Err;
+		if (feof(stream))
+			return IoStatus_Eof;
 	}
 	
-	return true;
+	return IoStatus_Ok;
 }
-#endif
 
 #endif
 

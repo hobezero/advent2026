@@ -21,6 +21,15 @@
 // The Algorithm
 // -------------
 
+int minimum_instructions(const char* str, ptrdiff_t size) {
+	int count = (int)size;
+#if AOC_ENABLE_DEBUG_LOGS
+	printf("%s\n", str);
+#endif
+	
+	return count;
+}
+
 // CLI
 // ---
 
@@ -46,9 +55,21 @@ int main(int argc, char* argv[]) {
 		return EXIT_FAILURE;
 	}
 
-	int c;
-	while ((c = fgetc(input_file)) != EOF) {
+	int solution = 0;
+	String line = String_new();
+
+	while (String_read_line(&line, input_file) == IoStatus_Ok) {
+#if AOC_ENABLE_DEBUG_LOGS
+		printf("\n%s\n", String_cdata(&line));
+#endif
+		solution += minimum_instructions(String_cdata(&line), line.size);
+
+		String_clean(&line);
 	}
+
+	printf("\nInstructions required: %d\n", solution);
+
+	String_destroy(&line);
 
 	fclose(input_file);
 	return ok ? EXIT_SUCCESS : EXIT_FAILURE;

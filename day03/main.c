@@ -8,6 +8,9 @@
 #define AOC_VECTOR_IMPL
 #include "aoc/vector.h"
 
+#define AOC_STRING_IMPL
+#include "aoc/string.h"
+
 #ifndef AOC_ENABLE_DEBUG_LOGS
 #	define AOC_ENABLE_DEBUG_LOGS 0
 #endif

@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #ifndef AOC_VECTOR_IMPL
 #	define AOC_VECTOR_IMPL 0
