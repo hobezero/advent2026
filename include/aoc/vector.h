@@ -7,9 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifndef AOC_VECTOR_IMPL
-#	define AOC_VECTOR_IMPL 0
-#endif
+#include "aoc/panic.h"
 
 typedef struct {
 	void* data;
@@ -18,7 +16,7 @@ typedef struct {
 } InternalVector;
 
 inline
-bool internal_vector_ensure_cap(
+void internal_vector_ensure_cap(
 	InternalVector* self,
 	ptrdiff_t elem_size,
 	ptrdiff_t requested_cap
@@ -27,7 +25,7 @@ bool internal_vector_ensure_cap(
 	assert(self->capacity >= self->size);
 
 	if (requested_cap <= self->capacity) {
-		return true;
+		return;
 	}
 
 	const ptrdiff_t natural_cap = self->capacity == 0 ? 4 : self->capacity / 2 * 3;
@@ -39,11 +37,9 @@ bool internal_vector_ensure_cap(
 #endif
 	// TODO: Replace malloc with realloc (forgot we are not in C++)
 	void* const new_data = malloc((size_t)(elem_size * new_cap));
-	if (!new_data) {
-		fprintf(stderr, "Vector: failed to grow storage from %zu to %zu elements\n",
-			self->capacity, new_cap);
-		return false;
-	}
+	PANIC_CHECK_FMT(new_data, "Vector: failed to grow storage from %zu to %zu elements\n",
+		self->capacity, new_cap);
+
 	if (self->size > 0) {
 		memcpy(new_data, self->data, (size_t)(elem_size * self->size));
 	}
@@ -51,13 +47,14 @@ bool internal_vector_ensure_cap(
 	free(self->data);
 	self->data = new_data;
 	self->capacity = new_cap;
-	return true;
 }
 
 #ifdef AOC_VECTOR_IMPL
+
 extern inline
-bool internal_vector_ensure_cap(InternalVector* self, ptrdiff_t elem_size, ptrdiff_t requested_cap);
-#endif
+void internal_vector_ensure_cap(InternalVector* self, ptrdiff_t elem_size, ptrdiff_t requested_cap);
+
+#endif // AOC_VECTOR_IMPL
 
 #define DECLARE_VECTOR_TYPE(name, elem_type) \
 	typedef struct { \
@@ -115,12 +112,10 @@ bool internal_vector_ensure_cap(InternalVector* self, ptrdiff_t elem_size, ptrdi
 	} \
 	\
 	inline \
-	bool name##_push(name* self, elem_type value) { \
-		if (!internal_vector_ensure_cap(&self->impl, sizeof(elem_type), self->impl.size + 1)) \
-			return false; \
+	void name##_push(name* self, elem_type value) { \
+		internal_vector_ensure_cap(&self->impl, sizeof(elem_type), self->impl.size + 1); \
 		elem_type* elems = (elem_type*)self->impl.data; \
 		elems[self->impl.size++] = value; \
-		return true; \
 	}
 
 #define DEFINE_VECTOR_TYPE(name, elem_type) \
@@ -149,7 +144,7 @@ bool internal_vector_ensure_cap(InternalVector* self, ptrdiff_t elem_size, ptrdi
 	elem_type* name##_at(name* self, ptrdiff_t idx); \
 	\
 	extern inline \
-	bool name##_push(name* self, elem_type value);
+	void name##_push(name* self, elem_type value);
 
 #define DECLARE_DEFINE_VECTOR_TYPE(name, elem_type) \
 	DECLARE_VECTOR_TYPE(name, elem_type) \

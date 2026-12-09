@@ -27,5 +27,6 @@ void handle_test_assertion_failure(const AssertionResult* result) {
 	assert(result);
 	printf("    ERROR: Test assertion '%s' failed at %s:%d\n", result->expr_str, result->file,
 		result->line);
+	fflush(stdout);
 }
 

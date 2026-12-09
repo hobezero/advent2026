@@ -5,18 +5,16 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#define AOC_VECTOR_IMPL
-#include "aoc/vector.h"
-
+#define AOC_PANIC_IMPL
+#include "aoc/panic.h"
 #define AOC_STRING_IMPL
 #include "aoc/string.h"
+#define AOC_VECTOR_IMPL
+#include "aoc/vector.h"
 
 #ifndef AOC_ENABLE_DEBUG_LOGS
 #	define AOC_ENABLE_DEBUG_LOGS 0
 #endif
-
-// Data structures
-// ---------------
 
 // The Algorithm
 // -------------

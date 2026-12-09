@@ -6,6 +6,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define AOC_PANIC_IMPL
+#include "aoc/panic.h"
 #define AOC_VECTOR_IMPL
 #include "aoc/vector.h"
 

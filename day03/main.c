@@ -5,11 +5,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#define AOC_VECTOR_IMPL
-#include "aoc/vector.h"
-
+#define AOC_PANIC_IMPL
+#include "aoc/panic.h"
 #define AOC_STRING_IMPL
 #include "aoc/string.h"
+#define AOC_VECTOR_IMPL
+#include "aoc/vector.h"
 
 #ifndef AOC_ENABLE_DEBUG_LOGS
 #	define AOC_ENABLE_DEBUG_LOGS 0
@@ -68,14 +69,14 @@ char forest_at(const Forest* forest, ptrdiff_t row, ptrdiff_t col) {
 	assert(forest);
 	assert(row < forest->dim);
 	assert(col < forest->dim);
-	return *VectorChar_at_c(&forest->grid, row * forest->dim + col);
+	return *VectorChar_c_at(&forest->grid, row * forest->dim + col);
 }
 
 static
 char forest_at_pos(const Forest* forest, Pos pos) {
 	assert(forest);
 	assert(forest_in_bounds(forest, pos));
-	return *VectorChar_at_c(&forest->grid, forest_pos_to_idx(forest, pos));
+	return *VectorChar_c_at(&forest->grid, forest_pos_to_idx(forest, pos));
 }
 
 #if AOC_ENABLE_DEBUG_LOGS
@@ -153,7 +154,7 @@ int count_free_squares_from(const Forest* forest, Pos c1, FILE* log) {
 		idx < VectorChar_size(&forest->grid);
 		++idx
 	) {
-		if (*VectorChar_at_c(&forest->grid, idx) != SYM_TREE)
+		if (*VectorChar_c_at(&forest->grid, idx) != SYM_TREE)
 			continue;
 		
 		const Pos c2 = forest_idx_to_pos(forest, idx);

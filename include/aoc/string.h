@@ -6,9 +6,14 @@
 #include <assert.h>
 #include <stdbool.h>
 #include <stddef.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#ifdef AOC_ENABLE_DEBUG_LOGS
+#	include <stdio.h>
+#endif
+
+#include "aoc/panic.h"
 
 // Number of characters excluding the \0 that fit into the small buffer
 // TODO: Actually implement SBO
@@ -42,13 +47,13 @@ const char* internal_string_c_buffer(const String* self) {
 }
 
 inline
-bool internal_string_ensure_cap(String* self, ptrdiff_t requested_cap) {
+void internal_string_ensure_cap(String* self, ptrdiff_t requested_cap) {
 	assert(self);
 	assert(self->capacity >= self->size);
 
 	if (requested_cap <= self->capacity) {
 		// TODO: Shrink storage?
-		return true;
+		return;
 	}
 
 	const ptrdiff_t natural_cap = self->capacity / 2 * 3;
@@ -65,11 +70,8 @@ bool internal_string_ensure_cap(String* self, ptrdiff_t requested_cap) {
 		// TODO: Utilize realloc when both `self->capacity` and `new_cap` are below the SBO
 		// threshold
 		char* const new_data = (char*)malloc((size_t)new_cap + 1);
-		if (!new_data) {
-			fprintf(stderr, "ERROR: String: failed to grow storage from %zu to %zu characters\n",
-				self->capacity, new_cap);
-			return false;
-		}
+		PANIC_CHECK_FMT(new_data,"String: failed to grow storage from %zu to %zu characters",
+			self->capacity, new_cap);
 		char* old_data = self->capacity <= INTERNAL_STRING_SBO_THRESHOLD ? self->small : self->ptr;
 		if (self->size > 0) {
 			memcpy(new_data, old_data, (size_t)(self->size + 1));
@@ -82,7 +84,6 @@ bool internal_string_ensure_cap(String* self, ptrdiff_t requested_cap) {
 	}
 
 	self->capacity = new_cap;
-	return true;
 }
 
 inline
@@ -101,10 +102,7 @@ String String_make_from_str(const char* lit) {
 		return String_new();
 
 	char* const data = (char*)malloc(len + 1);
-	if (!data) {
-		fputs("ERROR: String: failed to allocate memory\n", stderr);
-		return String_new();
-	}
+	PANIC_CHECK_MSG(data, "String: failed to allocate memory");
 	memcpy(data, lit, len + 1);
 	
 	return (String){
@@ -174,14 +172,12 @@ char* String_data(String* self) {
 }
 
 inline
-bool String_append_char(String* self, char ch) {
+void String_append_char(String* self, char ch) {
 	assert(self);
-	if (!internal_string_ensure_cap(self, self->size + 1))
-		return false;
+	internal_string_ensure_cap(self, self->size + 1);
 	char* const data = internal_string_buffer(self);
 	data[self->size++] = ch;
 	data[self->size] = '\0';
-	return true;
 }
 
 IoStatus String_read_line(String* str, FILE* stream);
@@ -195,7 +191,7 @@ extern inline
 const char* internal_string_c_buffer(const String* self);
 
 extern inline
-bool internal_string_ensure_cap(String* self, ptrdiff_t requested_cap);
+void internal_string_ensure_cap(String* self, ptrdiff_t requested_cap);
 
 extern inline
 String String_new(void);
@@ -213,7 +209,7 @@ extern inline
 void String_clean(String* self);
 
 extern inline
-bool String_append_char(String* self, char ch);
+void String_append_char(String* self, char ch);
 
 extern inline
 const char* String_cdata(const String* self);
@@ -239,6 +235,6 @@ IoStatus String_read_line(String* str, FILE* stream) {
 	return IoStatus_Ok;
 }
 
-#endif
+#endif // AOC_STRING_IMPL
 
 #endif // include guard
