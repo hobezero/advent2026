@@ -9,7 +9,7 @@
 TEST_CASE(test_string_new) {
 	String str = String_new();
 
-	CHECK(String_data(&str) == NULL);
+	CHECK(strcmp(String_data(&str), "") == 0);
 	CHECK(str.size == 0);
 	CHECK(str.capacity == 0);
 }
@@ -39,26 +39,36 @@ cleanup:
 	String_destroy(&str);
 }
 
-TEST_CASE(test_string_assign_from_range) {
-	// Lower capacity to bigger
+TEST_CASE(test_string_assign_range) {
 	String str = String_from_str("abc");
 
-	const char src1[] = "12345678901234567890";
-	String_assign_range(&str, src1 + 2, 10);
+	{ // Lower size to bigger
+		const char src1[] = "12345678901234567890";
+		String_assign_range(&str, src1 + 2, 10);
 
-	REQUIRE(str.size == 10);
-	CHECK(str.capacity >= 10);
-	CHECK(strcmp(String_data(&str), "3456789012") == 0);
-	CHECK(strcmp(String_cdata(&str), "3456789012") == 0);
+		REQUIRE(str.size == 10);
+		CHECK(str.capacity >= 10);
+		CHECK(strcmp(String_data(&str), "3456789012") == 0);
+		CHECK(strcmp(String_cdata(&str), "3456789012") == 0);
+	}
+	{ // Bigger size to lower
+		const char src2[] = "zxcvbn";
+		String_assign_range(&str, src2, 4);
 
-	// Bigger capacity to lower
-	const char src2[] = "zxcvbn";
-	String_assign_range(&str, src2, 4);
+		REQUIRE(str.size == 4);
+		CHECK(str.capacity >= 4);
+		CHECK(strcmp(String_data(&str), "zxcv") == 0);
+		CHECK(strcmp(String_cdata(&str), "zxcv") == 0);
+	}
+	{ // Same size
+		const char src3[] = "asdfgh";
+		String_assign_range(&str, src3, 4);
 
-	REQUIRE(str.size == 4);
-	CHECK(str.capacity >= 4);
-	CHECK(strcmp(String_data(&str), "zxcv") == 0);
-	CHECK(strcmp(String_cdata(&str), "zxcv") == 0);
+		REQUIRE(str.size == 4);
+		CHECK(str.capacity >= 4);
+		CHECK(strcmp(String_data(&str), "asdf") == 0);
+		CHECK(strcmp(String_cdata(&str), "asdf") == 0);
+	}
 
 cleanup:
 	String_destroy(&str);
@@ -106,11 +116,59 @@ cleanup:
 	String_destroy(&str);
 }
 
+TEST_CASE(test_string_remove_any_of) {
+	const char pattern[] = "^_$&";
+
+	{
+		String str = String_from_str("^12__$3$$$$$^^^&&456$78$_");
+		String_remove_any_of(&str, pattern);
+		CHECK(strcmp(String_data(&str), "12345678") == 0);
+		String_destroy(&str);
+	}
+	{
+		String str = String_from_str("1234");
+		String_remove_any_of(&str, pattern);
+		CHECK(strcmp(String_data(&str), "1234") == 0);
+		String_destroy(&str);
+	}
+	{
+		String str = String_from_str("");
+		String_remove_any_of(&str, pattern);
+		CHECK(strcmp(String_data(&str), "") == 0);
+		String_destroy(&str);
+	}
+	{
+		String str = String_from_str("1");
+		String_remove_any_of(&str, pattern);
+		CHECK(strcmp(String_data(&str), "1") == 0);
+		String_destroy(&str);
+	}
+	{
+		String str = String_from_str("&&^_");
+		String_remove_any_of(&str, pattern);
+		CHECK(strcmp(String_data(&str), "") == 0);
+		String_destroy(&str);
+	}
+	{
+		String str = String_from_str("&");
+		String_remove_any_of(&str, pattern);
+		CHECK(strcmp(String_data(&str), "") == 0);
+		String_destroy(&str);
+	}
+	{
+		String str = String_from_str("12345");
+		String_remove_any_of(&str, "");
+		CHECK(strcmp(String_data(&str), "12345") == 0);
+		String_destroy(&str);
+	}
+}
+
 void run_string_tests(TestStats* stats) {
 	RUN_TEST_CASE(test_string_new);
 	RUN_TEST_CASE(test_string_from_str);
-	RUN_TEST_CASE(test_string_append_char);
 	RUN_TEST_CASE(test_string_from_range);
-	RUN_TEST_CASE(test_string_assign_from_range);
+	RUN_TEST_CASE(test_string_append_char);
+	RUN_TEST_CASE(test_string_assign_range);
+	RUN_TEST_CASE(test_string_remove_any_of);
 }
 

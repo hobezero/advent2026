@@ -184,14 +184,12 @@ void String_resize(String* self, ptrdiff_t new_size) {
 	if (new_size == self->size)
 		return;
 	// WIP
+	// FIXME: Add implementation
 }
 
 inline
 const char* String_cdata(const String* self) {
 	assert(self);
-
-	if (self->size == 0)
-		return NULL;
 
 	return internal_string_c_buffer(self);
 }
@@ -200,10 +198,21 @@ inline
 char* String_data(String* self) {
 	assert(self);
 
-	if (self->size == 0)
-		return NULL;
-
 	return internal_string_buffer(self);
+}
+
+inline
+const char* String_cend(const String* self) {
+	assert(self);
+
+	return internal_string_c_buffer(self) + self->size;
+}
+
+inline
+char* String_end(String* self) {
+	assert(self);
+
+	return internal_string_buffer(self) + self->size;
 }
 
 inline
@@ -237,6 +246,8 @@ void String_append_char(String* self, char ch) {
 	data[self->size++] = ch;
 	data[self->size] = '\0';
 }
+
+void String_remove_any_of(String* str, const char* pattern);
 
 IoStatus String_read_line(String* str, FILE* stream);
 
@@ -285,6 +296,12 @@ extern inline
 char* String_data(String* self);
 
 extern inline
+const char* String_cend(const String* self);
+
+extern inline
+char* String_end(String* self);
+
+extern inline
 bool String_is_empty(const String* self);
 
 extern inline
@@ -292,6 +309,25 @@ char String_c_at(const String* self, ptrdiff_t idx);
 
 extern inline
 char* String_at(String* self, ptrdiff_t idx);
+
+void String_remove_any_of(String* str, const char* pattern) {
+	assert(str);
+	assert(pattern);
+
+	char* const buf = String_data(str);
+	char* const end = String_end(str);
+
+	char* writer = buf;
+	for (const char* reader = buf; reader != end; ++reader) {
+		if (strchr(pattern, *reader) == NULL) {
+			*writer = *reader;
+			++writer;
+		}
+	}
+	if (writer)
+		*writer = '\0';
+	str->size = writer - buf;
+}
 
 IoStatus String_read_line(String* str, FILE* stream) {
 	int c;
