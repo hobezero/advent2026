@@ -247,6 +247,18 @@ void String_append_char(String* self, char ch) {
 	data[self->size] = '\0';
 }
 
+inline
+void String_append_string(String* self, const String* other) {
+	assert(self);
+	assert(other);
+
+	internal_string_ensure_cap(self, self->size + other->size, true);
+	char* const data = internal_string_buffer(self);
+	memcpy(data + self->size, data, (size_t)other->size);
+	self->size += other->size;
+	data[self->size] = '\0';
+}
+
 void String_remove_any_of(String* str, const char* pattern);
 
 IoStatus String_read_line(String* str, FILE* stream);
@@ -288,6 +300,9 @@ void String_clear(String* self);
 
 extern inline
 void String_append_char(String* self, char ch);
+
+extern inline
+void String_append_string(String* self, const String* other);
 
 extern inline
 const char* String_cdata(const String* self);

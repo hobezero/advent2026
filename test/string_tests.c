@@ -116,6 +116,46 @@ cleanup:
 	String_destroy(&str);
 }
 
+TEST_CASE(test_string_append_string) {
+#if 0 // WIP
+	String str = String_new();
+	REQUIRE(str.size == 0);
+
+	String_append_string(&str, "1");
+	REQUIRE(str.size == 1);
+	CHECK(str.capacity >= 1);
+	CHECK(strcmp(String_data(&str), "1") == 0);
+
+	String_append_string(&str, "23");
+	REQUIRE(str.size == 3);
+	CHECK(str.capacity >= 3);
+	CHECK(strcmp(String_data(&str), "123") == 0);
+
+	String_append_string(&str, "23");
+	REQUIRE(str.size == 3);
+	CHECK(str.capacity >= 3);
+	CHECK(strcmp(String_data(&str), "123") == 0);
+
+	String_append_string(&str, "4");
+	REQUIRE(str.size == 4);
+	CHECK(str.capacity >= 4);
+	CHECK(strcmp(String_data(&str), "1234") == 0);
+
+	String_append_string(&str, "5678");
+	REQUIRE(str.size == 8);
+	CHECK(str.capacity >= 8);
+	CHECK(strcmp(String_data(&str), "12345678") == 0);
+
+	String_append_char(&str, "90123");
+	REQUIRE(str.size == 13);
+	CHECK(str.capacity >= 13);
+	CHECK(strcmp(String_data(&str), "1234567890123") == 0);
+
+cleanup:
+	String_destroy(&str);
+#endif
+}
+
 TEST_CASE(test_string_remove_any_of) {
 	const char pattern[] = "^_$&";
 
@@ -168,6 +208,7 @@ void run_string_tests(TestStats* stats) {
 	RUN_TEST_CASE(test_string_from_str);
 	RUN_TEST_CASE(test_string_from_range);
 	RUN_TEST_CASE(test_string_append_char);
+	RUN_TEST_CASE(test_string_append_string);
 	RUN_TEST_CASE(test_string_assign_range);
 	RUN_TEST_CASE(test_string_remove_any_of);
 }

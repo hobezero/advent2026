@@ -11,7 +11,8 @@ CFLAGS = \
 	$(SANITIZE_FLAGS) \
 	-g -fno-omit-frame-pointer \
 	-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wnull-dereference -Wundef -Wshadow \
-	-Werror=format -Werror=return-type -Werror=switch -Werror=strict-prototypes
+	-Werror=format -Werror=return-type -Werror=switch -Werror=strict-prototypes \
+	-Werror=discarded-qualifiers
 
 LDFLAGS += -g
 

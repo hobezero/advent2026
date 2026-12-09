@@ -1,7 +1,7 @@
 PROBLEM = day04
 
 OPT_LEVEL = 0
-ENABLE_DEBUG_LOGS = 1
+ENABLE_DEBUG_LOGS = 0
 SANITIZE_FLAGS = -fsanitize=address,undefined,leak
 SANITIZE_LINK_FLAGS = -fsanitize=address,undefined,leak
 
@@ -12,7 +12,8 @@ CFLAGS = \
 	$(SANITIZE_FLAGS) \
 	-g -fno-omit-frame-pointer \
 	-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wnull-dereference -Wundef -Wshadow \
-	-Werror=format -Werror=return-type -Werror=switch -Werror=strict-prototypes
+	-Werror=format -Werror=return-type -Werror=switch -Werror=strict-prototypes \
+	-Werror=discarded-qualifiers
 
 LDFLAGS += -g
 
