@@ -96,7 +96,7 @@ int main(int argc, char* argv[]) {
 		String_clear(&barcode);
 	}
 
-	printf("\nInstructions required: %td\n", total_instructions);
+	printf("\nInstructions required (unmerged): %td\n", total_instructions);
 
 	String_destroy(&barcode);
 	String_destroy(&program);
