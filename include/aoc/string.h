@@ -14,6 +14,7 @@
 #endif
 
 #include "aoc/panic.h"
+#include "aoc/strview.h"
 
 // Number of characters excluding the \0 that fit into the small buffer
 // TODO: Actually implement SBO
@@ -216,6 +217,12 @@ char* String_end(String* self) {
 }
 
 inline
+StrView String_make_view(const String* self) {
+	assert(self);
+	return (StrView){internal_string_c_buffer(self), self->size};
+}
+
+inline
 bool String_is_empty(const String* self) {
 	assert(self);
 
@@ -248,14 +255,15 @@ void String_append_char(String* self, char ch) {
 }
 
 inline
-void String_append_string(String* self, const String* other) {
+void String_append_view(String* self, StrView other) {
 	assert(self);
-	assert(other);
+	if (other.size == 0)
+		return;
 
-	internal_string_ensure_cap(self, self->size + other->size, true);
+	internal_string_ensure_cap(self, self->size + other.size, true);
 	char* const data = internal_string_buffer(self);
-	memcpy(data + self->size, data, (size_t)other->size);
-	self->size += other->size;
+	memcpy(data + self->size, other.data, (size_t)other.size);
+	self->size += other.size;
 	data[self->size] = '\0';
 }
 
@@ -302,7 +310,7 @@ extern inline
 void String_append_char(String* self, char ch);
 
 extern inline
-void String_append_string(String* self, const String* other);
+void String_append_view(String* self, StrView other);
 
 extern inline
 const char* String_cdata(const String* self);
@@ -315,6 +323,9 @@ const char* String_cend(const String* self);
 
 extern inline
 char* String_end(String* self);
+
+extern inline
+StrView String_make_view(const String* self);
 
 extern inline
 bool String_is_empty(const String* self);
