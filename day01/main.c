@@ -7,8 +7,8 @@
 #include <string.h>
 
 #define AOC_PANIC_IMPL
-#include "aoc/panic.h"
 #define AOC_VECTOR_IMPL
+#include "aoc/panic.h"
 #include "aoc/vector.h"
 
 #ifndef AOC_ENABLE_DEBUG_LOGS

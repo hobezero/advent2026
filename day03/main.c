@@ -6,10 +6,10 @@
 #include <stdlib.h>
 
 #define AOC_PANIC_IMPL
-#include "aoc/panic.h"
 #define AOC_STRING_IMPL
-#include "aoc/string.h"
 #define AOC_VECTOR_IMPL
+#include "aoc/panic.h"
+#include "aoc/string.h"
 #include "aoc/vector.h"
 
 #ifndef AOC_ENABLE_DEBUG_LOGS
