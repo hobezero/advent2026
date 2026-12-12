@@ -149,14 +149,14 @@ int count_free_squares_from(const Forest* forest, Pos c1, FILE* log) {
 		fprintf(log, "Tree at (%td, %td)\n", c1.row, c1.col);
 
 	int count = 0;
-	
+
 	for (ptrdiff_t idx = forest_pos_to_idx(forest, c1) + 1;
 		idx < VectorChar_size(&forest->grid);
 		++idx
 	) {
 		if (*VectorChar_c_at(&forest->grid, idx) != SYM_TREE)
 			continue;
-		
+
 		const Pos c2 = forest_idx_to_pos(forest, idx);
 		// c2.row == c1.row + offset_y
 		// c2.col == c1.col + offset_x
@@ -209,7 +209,7 @@ int count_free_squares_from(const Forest* forest, Pos c1, FILE* log) {
 	}
 	if (log)
 		fputc('\n', log);
-	
+
 	return count;
 }
 

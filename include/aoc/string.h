@@ -369,7 +369,7 @@ IoStatus String_read_line(String* str, FILE* stream) {
 		if (feof(stream))
 			return IoStatus_Eof;
 	}
-	
+
 	return IoStatus_Ok;
 }
 
