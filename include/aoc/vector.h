@@ -30,7 +30,7 @@ void internal_vector_ensure_cap(
 
 	const ptrdiff_t natural_cap = self->capacity == 0 ? 4 : 2 *self->capacity;
 	const ptrdiff_t new_cap = natural_cap > requested_cap ? natural_cap : requested_cap;
-	
+
 #if AOC_ENABLE_DEBUG_LOGS
 	printf("Vector: growing from %zu to %zu slots, current size = %zu\n", self->capacity,
 		new_cap, self->size);

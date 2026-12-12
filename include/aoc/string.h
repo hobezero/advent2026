@@ -24,7 +24,7 @@ typedef struct {
 	union {
 		char* ptr;
 		// For SBO. Unused for now
-		char small[sizeof(char*)]; 
+		char small[sizeof(char*)];
 	};
 	ptrdiff_t size;
 	// NOTE: Number of characters, NOT the size of the allocated buffer, as \0 doesn't count
@@ -168,7 +168,7 @@ inline
 void String_free(String* self) {
 	if (!self)
 		return;
-	
+
 	String_destroy(self);
 	free(self);
 }

@@ -87,7 +87,7 @@ int main(int argc, char* argv[]) {
 
 	// Unmerged
 	// ^^^^^^^^
-	
+
 	while (String_read_line(&barcode, input_file) == IoStatus_Ok) {
 #if AOC_ENABLE_DEBUG_LOGS
 		printf("\n%s\n", String_cdata(&barcode));

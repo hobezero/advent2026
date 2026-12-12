@@ -107,7 +107,7 @@ Solution solve(const VectorInt* ids) {
 			}
 		}
 	}
-	
+
 	solution.top_product
 		= solution.top[0].id
 		* solution.top[1].id
