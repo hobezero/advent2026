@@ -136,7 +136,7 @@ int count_aligned_squares_from(const Forest* forest, ptrdiff_t row, ptrdiff_t co
 	}
 	if (log)
 		fputc('\n', log);
-	
+
 	return count;
 }
 
