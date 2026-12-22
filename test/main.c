@@ -17,3 +17,4 @@ int main(void) {
 
 	return stats.cases_failed == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }
+
