@@ -69,7 +69,7 @@ void internal_vector_ensure_cap(InternalVector* self, ptrdiff_t elem_size, ptrdi
 	inline \
 	void name##_free(name* self) { \
 		assert(self); \
-	\
+		\
 		free(self->impl.data); \
 		self->impl.data = NULL; \
 		self->impl.size = 0; \
@@ -138,7 +138,7 @@ void internal_vector_ensure_cap(InternalVector* self, ptrdiff_t elem_size, ptrdi
 	ptrdiff_t name##_capacity(const name* self); \
 	\
 	extern inline \
-	const elem_type* name##_c_at(const name* self, ptrdiff_t idx) ;\
+	const elem_type* name##_c_at(const name* self, ptrdiff_t idx); \
 	\
 	extern inline \
 	elem_type* name##_at(name* self, ptrdiff_t idx); \

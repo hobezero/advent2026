@@ -7,6 +7,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef AOC_STRVIEW_IMPL
+
+#endif // AOC_STRVIEW_IMPL
+
 #include "aoc/panic.h"
 
 typedef struct {
@@ -28,6 +32,23 @@ char StrView_at(StrView view, ptrdiff_t idx) {
 	return view.data[idx];
 }
 
+inline
+bool StrView_eq(StrView lhs, StrView rhs) {
+	if (lhs.size != rhs.size)
+		return false;
+	return strncmp(lhs.data, rhs.data, (size_t)lhs.size) == 0;
+}
+
+inline
+StrView StrView_substr(StrView view, ptrdiff_t pos, ptrdiff_t count) {
+	assert(pos <= view.size);
+	const ptrdiff_t rlen
+		= count == -1 ? view.size - pos
+		: count < view.size - pos ? count
+		: view.size - count;
+	return (StrView){.data = view.data + pos, .size = rlen};
+}
+
 #ifdef AOC_STRVIEW_IMPL
 
 extern inline
@@ -35,6 +56,12 @@ StrView StrView_from_str(const char* lit);
 
 extern inline
 char StrView_at(StrView view, ptrdiff_t idx);
+
+extern inline
+bool StrView_eq(StrView lhs, StrView rhs);
+
+extern inline
+StrView StrView_substr(StrView view, ptrdiff_t pos, ptrdiff_t count);
 
 #endif // AOC_STRVIEW_IMPL
 
