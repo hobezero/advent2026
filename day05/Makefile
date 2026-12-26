@@ -6,6 +6,7 @@ SANITIZE_FLAGS = -fsanitize=address,undefined,leak
 SANITIZE_LINK_FLAGS = -fsanitize=address,undefined,leak
 
 CFLAGS = \
+	-MMD \
 	-std=c17 -O$(OPT_LEVEL) \
 	-I ../include \
 	-D AOC_ENABLE_DEBUG_LOGS=$(ENABLE_DEBUG_LOGS) \
@@ -34,4 +35,8 @@ $(BUILD_DIR)/%.c.o: %.c
 .PHONY: clean
 clean:
 	[[ -d "${BUILD_DIR}" ]] && rm -r "$(BUILD_DIR)" || true
+
+.PHONY: bear
+bear:
+	bear --config bear.yml -- make -B
 
