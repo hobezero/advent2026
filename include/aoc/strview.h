@@ -36,6 +36,8 @@ inline
 bool StrView_eq(StrView lhs, StrView rhs) {
 	if (lhs.size != rhs.size)
 		return false;
+	if (lhs.size == 0) // `&& rhs.size == 0`
+		return true;
 	return strncmp(lhs.data, rhs.data, (size_t)lhs.size) == 0;
 }
 
@@ -45,7 +47,7 @@ StrView StrView_substr(StrView view, ptrdiff_t pos, ptrdiff_t count) {
 	const ptrdiff_t rlen
 		= count == -1 ? view.size - pos
 		: count < view.size - pos ? count
-		: view.size - count;
+		: view.size - pos;
 	return (StrView){.data = view.data + pos, .size = rlen};
 }
 

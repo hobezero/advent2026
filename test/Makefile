@@ -41,3 +41,7 @@ clean:
 
 -include $(DEPS)
 
+.PHONY: bear
+bear:
+	bear --config bear.yml -- make -B
+

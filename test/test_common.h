@@ -2,6 +2,7 @@
 #define AOC_TEST_TEST_COMMON_H
 
 #include <stdbool.h>
+#include <stdio.h>
 
 typedef struct {
 	int cases_total;

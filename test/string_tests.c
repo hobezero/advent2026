@@ -1,10 +1,7 @@
 #include "string_tests.h"
 
-#include <stdio.h>
-
 #define AOC_PANIC_IMPL
 #define AOC_STRING_IMPL
-#define AOC_STRVIEW_IMPL
 #include "aoc/string.h"
 
 TEST_CASE(test_string_new) {
