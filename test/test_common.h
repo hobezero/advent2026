@@ -21,6 +21,15 @@ CaseResult case_result_new(void);
 
 void test_stats_merge_in(TestStats* stats, const CaseResult* case_result);
 
+typedef struct {
+	const char* case_name;
+	const char* file;
+	int line;
+	const char* expr_str;
+} AssertionResult;
+
+void handle_test_assertion_failure(const AssertionResult* result);
+
 #define TEST_CASE(name) \
 	void name(const char* internal_case_name, CaseResult* internal_case_result) \
 
@@ -32,14 +41,10 @@ void test_stats_merge_in(TestStats* stats, const CaseResult* case_result);
 		test_stats_merge_in(stats, &result); \
 	} while (false)
 
-typedef struct {
-	const char* case_name;
-	const char* file;
-	int line;
-	const char* expr_str;
-} AssertionResult;
+#define SUBCASE_ARGS const char* internal_case_name, CaseResult* internal_case_result
 
-void handle_test_assertion_failure(const AssertionResult* result);
+#define RUN_SUBCASE(name, ...) \
+	name(internal_case_name, internal_case_result, __VA_ARGS__)
 
 #define CHECK(expr) \
 	do { \

@@ -38,7 +38,7 @@ Forest forest_new(void) {
 
 static
 void forest_destroy(Forest* forest) {
-	VectorChar_free(&forest->grid);
+	VectorChar_destroy(&forest->grid);
 }
 
 static

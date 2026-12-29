@@ -2,12 +2,14 @@
 #include <stdlib.h>
 #include <assert.h>
 
+#include "parse_tests.h"
 #include "string_tests.h"
 #include "strview_tests.h"
 
 int main(void) {
 	TestStats stats = {0};
 
+	run_parse_tests(&stats);
 	run_string_tests(&stats);
 	run_strview_tests(&stats);
 

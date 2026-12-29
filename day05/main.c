@@ -9,10 +9,12 @@
 #define AOC_STRING_IMPL
 #define AOC_STRVIEW_IMPL
 #define AOC_VECTOR_IMPL
+#define AOC_PARSE_IMPL
 #include "aoc/panic.h"
 #include "aoc/string.h"
 #include "aoc/strview.h"
 #include "aoc/vector.h"
+#include "aoc/parse.h"
 
 #ifndef AOC_ENABLE_DEBUG_LOGS
 #	define AOC_ENABLE_DEBUG_LOGS 0
@@ -77,27 +79,6 @@ void print_buttons(const Button* buttons, ptrdiff_t size, FILE* out) {
 	}
 }
 
-/// @note Unhandled cases: underflow, overflow, negative numbers, non-base10 numbers, ...
-/// @note The most naive (and slow) algorithm
-static
-bool parse_number(StrView str, ptrdiff_t* read_idx, int* result) {
-	assert(read_idx);
-	assert(result);
-
-	*result = 0;
-	for (*read_idx = 0; *read_idx < str.size; ++*read_idx) {
-		const char c = str.data[*read_idx];
-		if (c <= '0' || c >= '9') {
-			break;
-		}
-		*result = *result * 10 + (c - '0');
-	}
-
-	if (*read_idx < 0)
-		return false;
-	return true;
-}
-
 static
 bool parse_single_arg_command(StrView str, Operator op, Button* result, FILE* err) {
 	result->op = op;
@@ -110,13 +91,15 @@ bool parse_single_arg_command(StrView str, Operator op, Button* result, FILE* er
 	}
 
 	ptrdiff_t read_idx = 0;
-	if (!parse_number((StrView){str.data + 1, str.size - 1}, &read_idx, &result->arg1)) {
+	uint64_t parsed_value;
+	if (!parse_u64((StrView){str.data + 1, str.size - 1}, &read_idx, &parsed_value)) {
 		if (err) {
 			fprintf(err, "ERROR: while parsing %.*s: failed to parse argument\n",
 				(int)str.size, str.data);
 		}
 		return false;
 	}
+	result->arg1 = (int)parsed_value;
 	return true;
 }
 
@@ -135,26 +118,29 @@ bool parse_button(StrView str, Button* result, FILE* err) {
 		// Append or Replace
 
 		ptrdiff_t read_idx = 0;
-		if (!parse_number(str, &read_idx, &result->arg1)) {
+		uint64_t parsed_value;
+		if (!parse_u64(str, &read_idx, &parsed_value)) {
 			if (err) {
 				fprintf(err, "ERROR: while parsing %.*s: failed to parse argument\n",
 					(int)str.size, str.data);
 			}
 			return false;
 		}
+		result->arg1 = (int)parsed_value;
 		if (read_idx == str.size) {
 			result->op = Op_Append;
 		}
 		else if (str.data[read_idx] == '-') {
 			if (++read_idx != str.size && str.data[read_idx] == '>') {
 				++read_idx;
-				if (!parse_number(StrView_substr(str, read_idx, -1), &read_idx, &result->arg2)) {
+				if (!parse_u64(StrView_substr(str, read_idx, -1), &read_idx, &parsed_value)) {
 					if (err) {
 						fprintf(err, "ERROR: while parsing %.*s: failed to parse argument\n",
 							(int)str.size, str.data);
 					}
 					return false;
 				}
+				result->arg2 = (int)parsed_value;
 				if (result->arg1 > 10 || result->arg2 > 10) {
 					if (err) {
 						fprintf(err, "ERROR: while parsing %.*s: REPLACE arguments must be"
@@ -218,7 +204,7 @@ bool parse_scheme(FILE* in, Buttons* out, FILE* err) {
 
 	int ci;
 	bool reading_button = false;
-	for(int idx = 0; (ci = fgetc(in)) != EOF; ++idx) {
+	for (int idx = 0; (ci = fgetc(in)) != EOF; ++idx) {
 		if (isspace(ci))
 			continue;
 		const char c = (char)ci;
@@ -300,6 +286,7 @@ int main(int argc, char* argv[]) {
 	}
 
 	print_buttons(Buttons_cdata(&buttons), Buttons_size(&buttons), stdout);
+	Buttons_destroy(&buttons);
 
 cleanup:
 	fclose(input_file);

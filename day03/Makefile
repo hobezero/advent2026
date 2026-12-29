@@ -35,3 +35,6 @@ $(BUILD_DIR)/%.c.o: %.c
 clean:
 	[[ -d "${BUILD_DIR}" ]] && rm -r "$(BUILD_DIR)" || true
 
+.PHONY: bear
+bear:
+	bear --config bear.yml -- make -B

@@ -118,7 +118,7 @@ Solution solve(const VectorInt* ids) {
 		* solution.bottom[1].id
 		* solution.bottom[2].id;
 
-	VectorFreq_free(&freqs);
+	VectorFreq_destroy(&freqs);
 	return solution;
 }
 
@@ -170,7 +170,7 @@ int main(int argc, char* argv[]) {
 	}
 #endif
 
-	VectorInt_free(&ids);
+	VectorInt_destroy(&ids);
 	fclose(input_file);
 }
 
